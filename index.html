@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vacinação do adulto e imunossuprimido</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clínico, calmo, direto — ferramenta de consultório para médico e paciente
+   IDEA: a "carteira de vacinação" personalizada que sai preenchida do perfil do paciente
+   PICTURE: o próprio plano — cartões de vacina com tags SUS / CRIE / Particular e janelas por remédio
+   COLOUR and TYPE: branco, tinta #121212, ardósia #2e6f8e, painéis #e3ecf0, vermelho #e3120b só para contraindicação; Source Serif 4 + Inter
+   LAYOUT: formulário à esquerda, plano à direita (empilha abaixo de 980px) */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e7eef1);--mut:light-dark(#55636b,#9db0b9);
+--line:light-dark(#d9e3e8,#26363e);--panel:light-dark(#e3ecf0,#17252c);--card:light-dark(#ffffff,#132128);
+--brand:light-dark(#2e6f8e,#6fb3d1);--red:light-dark(#c8102e,#ff6b6b);--redbg:light-dark(#fdecee,#3a1a1d);
+--sus:light-dark(#1d6b44,#6cd39c);--susbg:light-dark(#e6f4ec,#163126);
+--crie:light-dark(#2850a0,#8fb0ff);--criebg:light-dark(#e8eefb,#1a2440);
+--priv:light-dark(#8a4f00,#f2b45a);--privbg:light-dark(#fbf1e3,#33260f);
+--warn:light-dark(#8a5a00,#f0c060);--warnbg:light-dark(#fff6df,#30280f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{padding:22px max(4vw,16px) 18px;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.top h1{font-size:clamp(26px,3.4vw,38px)}
+.top p{margin:6px 0 0;color:var(--mut);max-width:70ch;font-size:15px}
+.tab{display:inline-block;background:var(--brand);color:#fff;font-size:13px;font-weight:600;padding:3px 10px;border-radius:3px;margin-bottom:10px}
+.topbtn{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;font-size:15px}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+</style>
+<header class="top">
+  <div>
+    <span class="tab">Ferramenta clínica · SBIm 2026-27 + Manual dos CRIE</span>
+    <h1>Vacinação do adulto, idoso e imunossuprimido</h1>
+    <p>Marque o perfil do paciente. O plano ao lado se monta sozinho: vacinas indicadas, esquemas especiais, janela segura em relação a cada medicamento e onde aplicar (SUS, CRIE ou particular, com custo estimado).</p>
+  </div>
+  <div class="topbtn">
+    <button class="btn" id="bClear" type="button">Limpar</button>
+    <button class="btn pri" id="bCopy" type="button">Copiar resumo</button>
+  </div>
+</header>
+
+<style>
+.wrap{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:0;max-width:1440px;margin:0 auto}
+@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.form{padding:20px max(2vw,16px) 40px;border-right:1px solid var(--line);background:var(--panel)}
+@media(min-width:981px){.form{position:sticky;top:0;max-height:100vh;overflow-y:auto}}
+.step{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.step h2{font-size:20px;margin-bottom:4px;display:flex;gap:10px;align-items:baseline}
+.step h2 b{font-family:Inter,sans-serif;font-size:13px;color:#fff;background:var(--brand);border-radius:50%;width:24px;height:24px;display:inline-grid;place-items:center;flex:none}
+.hint{color:var(--mut);font-size:13px;margin:0 0 10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:block;padding:10px 18px;min-height:44px;cursor:pointer;font-weight:500}
+.seg input:checked+span{background:var(--brand);color:#fff}
+.seg input:focus-visible+span{outline:3px solid var(--brand);outline-offset:-3px}
+.age{width:110px;min-height:44px;font-size:16px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.grp{margin-top:10px}
+.grp>summary{cursor:pointer;font-weight:600;font-size:14px;padding:8px 0;list-style:none;display:flex;justify-content:space-between;gap:8px}
+.grp>summary::after{content:"＋";color:var(--mut)}
+.grp[open]>summary::after{content:"－"}
+.grp>summary .n{font-weight:500;color:var(--brand);font-size:13px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-radius:8px;cursor:pointer;font-size:15px;line-height:1.35}
+.chk:hover{background:var(--panel)}
+.chk input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--brand)}
+.chk small{display:block;color:var(--mut);font-size:13px}
+.sub{margin:2px 0 8px 36px}
+.sub select{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 8px;font-size:15px;max-width:100%}
+.search{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);font-size:16px}
+.cls{font-size:11px;font-weight:600;border-radius:4px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+.cls.high{background:var(--redbg);color:var(--red)}.cls.low{background:var(--warnbg);color:var(--warn)}.cls.none{background:var(--susbg);color:var(--sus)}
+</style>
+<div class="wrap">
+<form class="form" id="f" autocomplete="off" onsubmit="return false">
+  <section class="step">
+    <h2><b>1</b>Sexo e idade</h2>
+    <div class="row">
+      <div class="seg" role="radiogroup" aria-label="Sexo">
+        <label><input type="radio" name="sex" value="F"><span>Feminino</span></label>
+        <label><input type="radio" name="sex" value="M"><span>Masculino</span></label>
+      </div>
+      <label class="row" style="margin:0;gap:8px">Idade <input class="age" id="age" type="number" inputmode="numeric" min="0" max="110" placeholder="anos"></label>
+    </div>
+    <div id="femBox" hidden>
+      <label class="chk"><input type="checkbox" id="gest"><span>Gestante</span></label>
+      <label class="chk"><input type="checkbox" id="amam"><span>Amamentando bebê com menos de 6 meses</span></label>
+    </div>
+  </section>
+
+  <section class="step">
+    <h2><b>2</b>Comorbidades</h2>
+    <p class="hint">Marque todas que se aplicam.</p>
+    <div id="comorbBox"></div>
+  </section>
+
+  <section class="step">
+    <h2><b>3</b>Medicações em uso</h2>
+    <p class="hint">Separadas por grupo. A etiqueta mostra o grau de imunossupressão para fins de vacinação.</p>
+    <input class="search" id="medSearch" type="search" placeholder="Buscar medicamento (ex.: rituximabe, Humira)">
+    <div id="medBox"></div>
+  </section>
+
+  <section class="step">
+    <h2><b>4</b>Histórico vacinal <span style="font-family:Inter;font-size:13px;color:var(--mut);font-weight:500">(opcional)</span></h2>
+    <p class="hint">O que já foi feito sai do plano ou muda o esquema.</p>
+    <div id="histBox"></div>
+  </section>
+</form>
+
+<style>
+.res{padding:20px max(3vw,16px) 60px}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:28px;color:var(--mut);text-align:center}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:18px}
+.kpi{background:var(--panel);border-radius:12px;padding:12px 14px}
+.kpi small{display:block;color:var(--mut);font-size:13px}
+.kpi strong{display:block;font-size:20px;line-height:1.2;margin-top:2px}
+.kpi.bad{background:var(--redbg)}.kpi.bad strong{color:var(--red)}
+.kpi.mid{background:var(--warnbg)}.kpi.mid strong{color:var(--warn)}
+.kpi.ok strong{color:var(--sus)}
+.sec{margin:26px 0 10px;font-size:24px}
+.lead{color:var(--mut);margin:0 0 12px;font-size:15px}
+.alert{border-radius:10px;padding:10px 14px;margin:8px 0;font-size:15px;background:var(--warnbg);border-left:4px solid var(--warn)}
+.alert.red{background:var(--redbg);border-color:var(--red)}
+.alert.blue{background:var(--criebg);border-color:var(--crie)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td b{font-weight:600}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+.fchip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px;font-weight:500}
+.fchip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<main class="res" id="res" aria-live="polite">
+  <div class="empty" id="empty">Comece informando <b>sexo e idade</b>. O plano vacinal aparece aqui.</div>
+  <div id="out" hidden></div>
+  <section class="docs" id="docs" hidden>
+    <h2 class="sec">Documentos</h2>
+    <p class="lead">Os campos abaixo alimentam o relatório do CRIE e a receita. Nome, CRM, contato e cidade do médico ficam salvos neste navegador; os dados do paciente não são salvos.</p>
+    <div class="dgrid">
+      <div class="fld"><label for="d_pac">Nome do paciente</label><input id="d_pac" data-d="pac"></div>
+      <div class="fld"><label for="d_nasc">Data de nascimento</label><input id="d_nasc" data-d="nasc" placeholder="dd/mm/aaaa"></div>
+      <div class="fld"><label for="d_cns">Cartão SUS (CNS)</label><input id="d_cns" data-d="cns" inputmode="numeric"></div>
+      <div class="fld"><label for="d_peso">Peso (kg)</label><input id="d_peso" data-d="peso" inputmode="decimal"></div>
+      <div class="fld"><label for="d_med">Nome do médico(a)</label><input id="d_med" data-d="med" placeholder="Dra. …"></div>
+      <div class="fld"><label for="d_crm">CRM</label><input id="d_crm" data-d="crm" placeholder="CRM-SP 000000"></div>
+      <div class="fld"><label for="d_cont">Contato / serviço</label><input id="d_cont" data-d="cont"></div>
+      <div class="fld"><label for="d_cid">Cidade</label><input id="d_cid" data-d="cidade"></div>
+    </div>
+    <div class="dbox">
+      <h3>Relatório para o CRIE</h3>
+      <p class="hint">CID e lista de vacinas saem do perfil marcado. Edite os CID e preencha as doses.</p>
+      <h4>Diagnósticos (CID-10)</h4><div id="cidRows"></div>
+      <h4>Medicações em uso (dose e posologia)</h4><div id="doseRows"></div>
+      <h4>Vacinas a solicitar no CRIE</h4><div class="chks" id="crieChecks"></div>
+      <textarea class="out" id="crieTxt" spellcheck="false" aria-label="Texto do relatório para o CRIE"></textarea>
+      <div class="row"><button class="btn pri" type="button" data-copy="crieTxt">Copiar relatório</button><button class="btn" type="button" id="bPrint">Imprimir relatório</button></div>
+    </div>
+    <div class="dbox">
+      <h3>Receita das vacinas — texto para receita digital</h3>
+      <p class="hint">Cole no site de receitas que você usa (Memed, Nexodata etc.). Vacinas contraindicadas agora não aparecem.</p>
+      <div class="chks" id="rxChecks"></div>
+      <label class="chk"><input type="checkbox" id="rxOri" checked><span>Incluir orientações (pausas de medicamento, sorologias)</span></label>
+      <textarea class="out" id="rxTxt" spellcheck="false" aria-label="Texto da receita"></textarea>
+      <div class="row"><button class="btn pri" type="button" data-copy="rxTxt">Copiar receita</button></div>
+    </div>
+  </section>
+</main>
+</div>
+
+<style>
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:12px}
+.vc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.vc.contra{background:var(--redbg);border-color:transparent}
+.vc.done{opacity:.72}
+.vh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.vh h3{font-size:19px}
+.vh .ty{font-size:12px;color:var(--mut);display:block;margin-top:3px;font-family:Inter}
+.st{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap;flex:none}
+.st.rec{background:var(--brand);color:#fff}.st.cons{background:var(--panel);color:var(--brand)}
+.st.contra{background:var(--red);color:#fff}.st.avaliar{background:var(--warn);color:#fff}
+.st.done{background:var(--susbg);color:var(--sus)}.st.adiar{background:var(--warnbg);color:var(--warn)}.st.na{background:var(--panel);color:var(--mut)}
+.why{font-size:14px;color:var(--mut);margin:0}
+.blk{font-size:14.5px}
+.blk>b{display:block;font-size:12px;color:var(--mut);font-weight:600;margin-bottom:2px}
+.blk ul{margin:0;padding-left:18px}
+.esp{display:inline-block;font-size:11px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.tg{font-size:13px;border-radius:8px;padding:6px 10px;line-height:1.3;border:1px solid transparent}
+.tg b{display:block;font-size:12px}
+.tg.sus{background:var(--susbg);color:var(--sus)}.tg.crie{background:var(--criebg);color:var(--crie)}.tg.priv{background:var(--privbg);color:var(--priv)}
+.tg.off{background:transparent;border-color:var(--line);color:var(--mut)}
+.tg .pr{white-space:nowrap}
+</style>
+
+<style>
+.mc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.mc h3{font-size:18px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.mc .iv{font-family:Inter,sans-serif;font-size:13px;color:var(--mut);font-weight:400}
+.mc .hint{margin:6px 0 0}
+.tl{margin-top:12px}
+.tl>b{font-size:13px;color:var(--mut);display:block;margin-bottom:6px}
+.tl>b em{font-style:normal;color:var(--red)}
+.steps{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:stretch}
+.stp{background:var(--panel);border-radius:10px;padding:9px 11px;font-size:14px;line-height:1.4}
+.stp small{display:block;font-size:12px;font-weight:700;color:var(--brand);margin-bottom:2px}
+.stp.vac{background:var(--susbg)}.stp.vac small{color:var(--sus)}
+.stp.del{background:var(--warnbg)}.stp.del small{color:var(--warn)}
+.arr{align-self:center;color:var(--mut);font-size:20px}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}.arr{transform:rotate(90deg);justify-self:center;line-height:1}}
+.nochg{font-size:14px;background:var(--panel);border-radius:10px;padding:9px 11px}
+.pause{margin-top:6px;font-size:14px;font-weight:600;color:var(--warn)}
+.docs{margin-top:30px;border-top:1px solid var(--line);padding-top:6px}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.fld label{display:block;font-size:13px;color:var(--mut);font-weight:600;margin-bottom:3px}
+.fld input,.dt input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card);font-size:16px}
+.dbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:16px}
+.dbox h3{font-size:21px;margin-bottom:4px}
+.dbox h4{font-size:14px;margin:14px 0 6px;font-family:Inter,sans-serif}
+.dt td{padding:5px 6px;vertical-align:middle}
+.chks{display:flex;flex-wrap:wrap;gap:0 14px}
+.chks .chk{padding:6px 4px}
+textarea.out{width:100%;min-height:340px;border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;font:14px/1.55 ui-monospace,Menlo,Consolas,monospace;background:var(--panel);color:var(--ink);resize:vertical}
+#printArea{display:none}
+@media print{body>*{display:none!important}#printArea{display:block!important;white-space:pre-wrap;font:12pt/1.55 Georgia,serif;color:#000;padding:10mm}}
+</style>
+<style>
+.foot{padding:26px max(4vw,16px) 40px;border-top:1px solid var(--line);color:var(--mut);font-size:14px;background:var(--panel)}
+.foot h2{font-size:20px;color:var(--ink);margin-bottom:8px}
+.foot ul{padding-left:18px;margin:6px 0}
+.foot a{color:var(--brand)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+#copyArea{position:absolute;left:-9999px;width:1px;height:1px}
+</style>
+<footer class="foot">
+  <h2>Fontes e limites</h2>
+  <ul>
+    <li>SBIm — Calendários de vacinação pacientes especiais 2026-27 (edição de 17/06/2026), incluindo a tabela de intervalos entre drogas imunossupressoras e vacinas atenuadas (p. 37).</li>
+    <li>SBIm — Calendário do adulto 2026-27 (14/09/2026) e do idoso.</li>
+    <li>Ministério da Saúde — Manual dos Centros de Referência para Imunobiológicos Especiais, 6ª ed. (Quadro 5, Quadro 6, Quadro 9 e resumo de indicações).</li>
+    <li>MS — NT 52/2026 e 64/2026 (VPC20 na RIE) e NT conjunta 310/2026 (VPC20 na UBS para ≥ 85 anos). Conitec/2026: vacina herpes-zóster recombinante não incorporada ao SUS.</li>
+    <li>ACR 2022 — Guideline for Vaccinations in Patients with Rheumatic and Musculoskeletal Diseases (manejo de metotrexato, rituximabe e corticoide em vacinas inativadas).</li>
+    <li>Preços: faixas da rede privada pesquisadas em dez/2026 (tabelas de clínicas e redes de farmácia). Variam por cidade, clínica e taxa de aplicação; valores marcados “estimativa” têm pouca referência pública.</li>
+  </ul>
+  <p>Apoio à decisão — não substitui o julgamento clínico nem as normas locais do CRIE/RIE. Meias-vidas de biológicos são aproximadas (bula). Para crianças e adolescentes, use os calendários SBIm específicos.</p>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+<div id="printArea"></div>
+<textarea id="copyArea" aria-hidden="true" tabindex="-1"></textarea>
+
+<script>
+{
+/* ================= DADOS ================= */
+const COMORB=[
+ {g:'Doenças crônicas',open:true,items:[
+  ['dm','Diabetes'],
+  ['cardio','Cardiopatia crônica','insuficiência cardíaca, doença coronariana'],
+  ['pneumo','Pneumopatia crônica','DPOC, asma moderada/grave, doença intersticial'],
+  ['obes','Obesidade grau II ou mais (IMC ≥ 35)'],
+  ['drc','Doença renal crônica (não dialítica) ou síndrome nefrótica'],
+  ['hd','Hemodiálise / diálise'],
+  ['hep','Hepatopatia crônica','inclui hepatite B ou C crônica'],
+  ['cirr','Cirrose ou hepatopatia grave com imunocomprometimento'],
+  ['neuro','Doença neurológica crônica incapacitante'],
+  ['fistula','Fístula liquórica, DVP ou implante coclear']]},
+ {g:'Imunidade e transplante',open:true,items:[
+  ['ai','Doença autoimune / imunomediada','AR, LES, espondiloartrites, psoríase, DII, vasculites, miopatias…'],
+  ['hiv','HIV / aids'],
+  ['iei','Erro inato da imunidade (imunodeficiência primária)'],
+  ['compl','Deficiência de complemento'],
+  ['aspl','Asplenia, esplenectomia ou doença falciforme / hemoglobinopatia'],
+  ['splen','Esplenectomia programada'],
+  ['onco','Câncer (tumor sólido) em atividade ou até alta'],
+  ['hemato','Neoplasia hematológica (leucemia, linfoma, mieloma)'],
+  ['toscand','Candidato a transplante de órgão sólido'],
+  ['tos','Transplantado de órgão sólido'],
+  ['tcth','Transplante de células-tronco hematopoiéticas (TCTH)']]},
+ {g:'Outras situações',open:false,items:[
+  ['frail','Frágil, acamado ou institucionalizado'],
+  ['saude','Profissional de saúde'],
+  ['conv','Convive com imunossuprimido ou lactente'],
+  ['aas','Uso crônico de AAS'],
+  ['farisk','Mora ou vai para área de risco de febre amarela','com casos ou epizootias confirmados']]}
+];
+/* cls: high = imunossupressor (vivas contraindicadas) | low = baixo grau (avaliar) | none = não imunossupressor
+   live = intervalo após suspender para vacina viva (SBIm p.37 / CRIE) | inact = conduta nas inativadas | t = meia-vida aprox. (dias) */
+const B3='3 meses ou 5 meias-vidas, o que for menor (SBIm)';
+const KEEP='Manter o medicamento (ACR 2022).';
+const RTX_IN='Influenza: aplicar no momento certo, sem adiar. Demais inativadas: idealmente ≥ 6 meses após a última infusão e programadas para ~4 semanas antes da próxima; adiar a próxima infusão ≥ 2 semanas após a vacina (ACR 2022; SBIm: zóster ≥ 4 semanas antes da próxima dose). Resposta humoral muito reduzida.';
+const MEDS=[
+ {g:'Corticoides',items:[
+  {id:'predL',n:'Prednisona (ou equivalente) < 20 mg/dia',cls:'none',live:'Sem intervalo: dose não imunossupressora.',inact:'Manter.'},
+  {id:'predH',n:'Prednisona ≥ 20 mg/dia por ≥ 14 dias',cls:'high',live:'1 mês após suspender ou reduzir para < 20 mg/dia.',inact:'Influenza: aplicar mesmo em dose alta. Demais inativadas: se não atrasar demais a proteção, aplicar quando a prednisona estiver < 20 mg/dia (ACR 2022).'},
+  {id:'topico',n:'Corticoide tópico, inalatório ou intra-articular',cls:'none',live:'Sem intervalo: não é imunossupressor (CRIE).',inact:'Manter.'}]},
+ {g:'Imunossupressores sintéticos (DMARDs)',items:[
+  {id:'mtxL',n:'Metotrexato ≤ 20 mg/semana',cls:'low',live:'1 a 3 meses após suspender (SBIm). Febre amarela: pode ser considerada sem suspender, se área de risco (CRIE, monoterapia).',inact:'Influenza: suspender o MTX por 2 semanas após a vacina, se a atividade da doença permitir. Demais inativadas: manter (ACR 2022).',syn:'fauldmetro miantrex tecnomet'},
+  {id:'mtxH',n:'Metotrexato > 20 mg/semana',cls:'high',live:'1 a 3 meses após suspender (SBIm).',inact:'Influenza: suspender o MTX por 2 semanas após a vacina, se a atividade da doença permitir. Demais inativadas: manter (ACR 2022).'},
+  {id:'lef',n:'Leflunomida',cls:'low',live:'Quando o nível sérico estiver < 0,02 mg/L (meia-vida longa: fazer washout com colestiramina). Febre amarela pode ser considerada em área de risco (CRIE).',inact:KEEP,syn:'arava reumian'},
+  {id:'ssz',n:'Sulfassalazina',cls:'none',live:'Nenhum intervalo.',inact:'Manter.',syn:'azulfin'},
+  {id:'hcq',n:'Hidroxicloroquina',cls:'none',live:'Nenhum intervalo.',inact:'Manter.',syn:'plaquinol reuquinol'},
+  {id:'aza',n:'Azatioprina',cls:'high',live:'3 meses após suspender.',inact:KEEP,syn:'imuran'},
+  {id:'mmf',n:'Micofenolato (mofetila ou sódico)',cls:'high',live:'3 meses após suspender.',inact:KEEP+' Resposta costuma ser reduzida: conferir sorologia quando houver (ex.: anti-HBs).',syn:'cellcept myfortic'},
+  {id:'csa',n:'Ciclosporina',cls:'high',live:'3 meses após suspender.',inact:KEEP,syn:'sandimmun'},
+  {id:'tac',n:'Tacrolimo',cls:'high',live:'3 meses após suspender.',inact:KEEP,syn:'prograf'},
+  {id:'cyc',n:'Ciclofosfamida',cls:'high',live:'3 meses após suspender.',inact:KEEP+' Doses aplicadas durante o tratamento podem precisar ser repetidas depois (SBIm).',syn:'genuxal'},
+  {id:'mp6',n:'6-mercaptopurina',cls:'high',live:'3 meses após suspender.',inact:KEEP}]},
+ {g:'Anti-TNF',items:[
+  {id:'ada',n:'Adalimumabe',cls:'high',bio:1,t:14,syn:'humira hyrimoz amgevita'},
+  {id:'ifx',n:'Infliximabe',cls:'high',bio:1,t:9,syn:'remicade remsima'},
+  {id:'eta',n:'Etanercepte',cls:'high',bio:1,t:4,syn:'enbrel'},
+  {id:'cert',n:'Certolizumabe',cls:'high',bio:1,t:14,syn:'cimzia'},
+  {id:'gol',n:'Golimumabe',cls:'high',bio:1,t:12,syn:'simponi'}]},
+ {g:'Anti-interleucinas e coestimulação',items:[
+  {id:'toci',n:'Tocilizumabe (anti-IL-6)',cls:'high',bio:1,t:13,syn:'actemra'},
+  {id:'sari',n:'Sarilumabe (anti-IL-6)',cls:'high',bio:1,t:9,syn:'kevzara'},
+  {id:'secu',n:'Secuquinumabe (anti-IL-17)',cls:'high',bio:1,t:27,syn:'cosentyx'},
+  {id:'ixe',n:'Ixequizumabe (anti-IL-17)',cls:'high',bio:1,t:13,syn:'taltz'},
+  {id:'uste',n:'Ustequinumabe (anti-IL-12/23)',cls:'high',bio:1,t:21,syn:'stelara yesintek'},
+  {id:'gus',n:'Guselcumabe (anti-IL-23)',cls:'high',bio:1,t:17,syn:'tremfya'},
+  {id:'risa',n:'Risanquizumabe (anti-IL-23)',cls:'high',bio:1,t:28,syn:'skyrizi'},
+  {id:'ana',n:'Anakinra (anti-IL-1)',cls:'high',bio:1,t:0.25,syn:'kineret'},
+  {id:'cana',n:'Canaquinumabe (anti-IL-1β)',cls:'high',bio:1,t:26,syn:'ilaris'},
+  {id:'aba',n:'Abatacepte',cls:'high',bio:1,t:13,syn:'orencia'},
+  {id:'anif',n:'Anifrolumabe (anti-IFN tipo I)',cls:'high',bio:1,syn:'saphnelo'},
+  {id:'vedo',n:'Vedolizumabe (anti-integrina)',cls:'high',bio:1,t:25,syn:'entyvio'}]},
+ {g:'Anti-linfócito B',items:[
+  {id:'rtx',n:'Rituximabe',cls:'high',bio:1,antiB:1,syn:'mabthera vivaxxia riximyo'},
+  {id:'ocre',n:'Ocrelizumabe',cls:'high',bio:1,antiB:1,syn:'ocrevus'},
+  {id:'ofa',n:'Ofatumumabe',cls:'high',bio:1,antiB:1,syn:'kesimpta'},
+  {id:'obi',n:'Obinutuzumabe',cls:'high',bio:1,antiB:1,syn:'gazyva'},
+  {id:'beli',n:'Belimumabe (anti-BLyS)',cls:'high',bio:1,beli:1,syn:'benlysta'}]},
+ {g:'Inibidores de JAK',items:[
+  {id:'tofa',n:'Tofacitinibe',cls:'high',jak:1,syn:'xeljanz'},
+  {id:'bari',n:'Baricitinibe',cls:'high',jak:1,syn:'olumiant'},
+  {id:'upa',n:'Upadacitinibe',cls:'high',jak:1,syn:'rinvoq'},
+  {id:'abro',n:'Abrocitinibe',cls:'high',jak:1,syn:'cibinqo'},
+  {id:'ruxo',n:'Ruxolitinibe',cls:'high',jak:1,syn:'jakavi'}]},
+ {g:'Inibidores de complemento',items:[
+  {id:'ecu',n:'Eculizumabe',cls:'high',bio:1,comp:1,t:11,syn:'soliris'},
+  {id:'rav',n:'Ravulizumabe',cls:'high',bio:1,comp:1,t:50,syn:'ultomiris'}]},
+ {g:'Outros',items:[
+  {id:'qt',n:'Quimioterapia citotóxica (em curso ou < 3 meses)',cls:'high',live:'≥ 3 meses após o fim da quimioterapia (CRIE); febre amarela conforme Quadro 6 do CRIE.',inact:'Preferir aplicar ≥ 14 dias antes do início ou no melhor momento entre ciclos; doses feitas durante a QT podem precisar ser repetidas (SBIm).'},
+  {id:'ivig',n:'Imunoglobulina humana EV (IGIV)',cls:'none',live:'Tríplice viral e varicela: aguardar ~8 meses (300–400 mg/kg), ~10 meses (1 g/kg) ou ~11 meses (2 g/kg) após a IGIV. Febre amarela não é afetada.',inact:'Manter.'}]}
+];
+const HIST=[
+ ['hepb','Hepatite B completa com anti-HBs ≥ 10'],['hepa','Hepatite A: 2 doses ou IgG positivo'],
+ ['vpc20','Já recebeu VPC20'],['vpc13','Já recebeu VPC13 ou VPC15'],['vpp23','Já recebeu VPP23'],
+ ['hz','Shingrix (VZR) com 2 doses'],['hzhad','Já teve herpes-zóster'],['vsr','Já recebeu vacina VSR'],
+ ['hpv','HPV com esquema completo'],['acwy','Meningocócica ACWY prévia'],['hib','Hib prévia'],
+ ['scr','2 doses de tríplice viral'],['var','Teve catapora ou 2 doses de varicela'],['fa','Febre amarela (1 dose)']
+];
+const AIDX=[['M05.8','Artrite reumatoide soropositiva'],['M06.9','Artrite reumatoide'],['M32.1','Lúpus com acometimento de órgãos'],['M32.9','Lúpus eritematoso sistêmico'],['M45','Espondilite anquilosante'],['L40.5','Artrite psoriásica'],['L40.0','Psoríase'],['K50.9','Doença de Crohn'],['K51.9','Retocolite ulcerativa'],['M31.3','Granulomatose com poliangiite'],['M31.9','Vasculite'],['M33.1','Dermatomiosite'],['M33.9','Miopatia inflamatória'],['M34.9','Esclerose sistêmica'],['M35.0','Síndrome de Sjögren'],['M06.1','Doença de Still do adulto']];
+const IV={ada:[2,'a cada 2 semanas'],ifx:[8,'a cada 8 semanas'],eta:[1,'semanal'],cert:[2,'a cada 2 semanas'],gol:[4,'mensal'],toci:[1,'semanal (SC)'],sari:[2,'a cada 2 semanas'],secu:[4,'mensal'],ixe:[4,'mensal'],uste:[12,'a cada 12 semanas'],gus:[8,'a cada 8 semanas'],risa:[12,'a cada 12 semanas'],ana:[1/7,'diária'],cana:[8,'a cada 8 semanas'],aba:[1,'semanal (SC)'],anif:[4,'mensal'],vedo:[8,'a cada 8 semanas'],rtx:[26,'a cada 6 meses'],ocre:[26,'a cada 6 meses'],ofa:[4,'mensal'],obi:[26,'a cada 6 meses'],beli:[1,'semanal (SC)'],ecu:[2,'a cada 2 semanas'],rav:[8,'a cada 8 semanas'],mtxL:[1,'semanal'],mtxH:[1,'semanal']};
+const ALLMEDS=MEDS.flatMap(g=>g.items.map(x=>Object.assign({g:g.g},x,IV[x.id]?{iv:IV[x.id][0],ivl:IV[x.id][1]}:{})));
+
+/* ================= FORMULÁRIO ================= */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const clsLbl={high:'imunossupressor',low:'baixo grau',none:'não imunossupressor'};
+$('comorbBox').innerHTML=COMORB.map(g=>`<details class="grp" ${g.open?'open':''}><summary>${g.g}<span class="n" data-n="c"></span></summary>${g.items.map(([id,l,s])=>`
+ <label class="chk"><input type="checkbox" data-c="${id}"><span>${l}${s?`<small>${s}</small>`:''}</span></label>${
+ id==='ai'?`<div class="sub" id="sub_ai" hidden><select id="aiDx" aria-label="Diagnóstico"><option value="">Diagnóstico (para o CID)…</option>${AIDX.map(([c,l])=>`<option value="${c}|${l}">${l} — ${c}</option>`).join('')}</select></div>`:
+ id==='hiv'?`<div class="sub" id="sub_hiv" hidden><select id="cd4" aria-label="CD4"><option value="">CD4 (células/mm³)…</option><option value="350">≥ 350</option><option value="200">200 a 349</option><option value="0">&lt; 200</option></select></div>`:
+ id==='iei'?`<div class="sub" id="sub_iei" hidden><select id="ieiT" aria-label="Tipo de erro inato"><option value="">Tipo…</option><option value="hum">Deficiência humoral isolada (celular preservada)</option><option value="cel">Celular ou combinada</option></select></div>`:
+ id==='tcth'?`<div class="sub" id="sub_tcth" hidden><select id="tcthT" aria-label="Tempo de TCTH"><option value="">Tempo desde o TCTH…</option><option value="lt6">&lt; 6 meses</option><option value="6to24">6 a 24 meses</option><option value="ge24">≥ 24 meses, sem DECH, imunidade reconstituída</option><option value="dech">DECH ativa ou ainda em imunossupressão</option></select></div>`:''}`).join('')}</details>`).join('');
+$('medBox').innerHTML=MEDS.map((g,i)=>`<details class="grp" data-g="${i}" ${i<2?'open':''}><summary>${g.g}<span class="n"></span></summary>${g.items.map(x=>`
+ <label class="chk" data-s="${esc((x.n+' '+(x.syn||'')).toLowerCase())}"><input type="checkbox" data-m="${x.id}"><span>${x.n}<span class="cls ${x.cls}">${clsLbl[x.cls]}</span></span></label>`).join('')}</details>`).join('');
+$('histBox').innerHTML=HIST.map(([id,l])=>`<label class="chk"><input type="checkbox" data-h="${id}"><span>${l}</span></label>`).join('');
+
+$('medSearch').addEventListener('input',e=>{
+ const q=e.target.value.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+ document.querySelectorAll('#medBox .grp').forEach(d=>{
+  let any=false;
+  d.querySelectorAll('.chk').forEach(l=>{const t=l.dataset.s.normalize('NFD').replace(/[̀-ͯ]/g,'');const ok=!q||t.includes(q);l.hidden=!ok;if(ok)any=true});
+  d.hidden=!any; if(q&&any)d.open=true;
+ });
+});
+
+/* ================= ESTADO ================= */
+const KEY='vacina-adulto-v1';
+function read(){
+ const S={sex:(document.querySelector('input[name=sex]:checked')||{}).value||'',age:$('age').value===''?null:+$('age').value,
+  gest:$('gest').checked,amam:$('amam').checked,cd4:$('cd4').value,iei:$('ieiT').value,tcth:$('tcthT').value,ai:$('aiDx').value,c:{},m:{},h:{}};
+ document.querySelectorAll('[data-c]').forEach(i=>{if(i.checked)S.c[i.dataset.c]=1});
+ document.querySelectorAll('[data-m]').forEach(i=>{if(i.checked)S.m[i.dataset.m]=1});
+ document.querySelectorAll('[data-h]').forEach(i=>{if(i.checked)S.h[i.dataset.h]=1});
+ return S;
+}
+function write(S){
+ document.querySelectorAll('input[name=sex]').forEach(r=>r.checked=r.value===S.sex);
+ $('age').value=S.age??'';$('gest').checked=!!S.gest;$('amam').checked=!!S.amam;
+ $('cd4').value=S.cd4||'';$('ieiT').value=S.iei||'';$('tcthT').value=S.tcth||'';$('aiDx').value=S.ai||'';
+ document.querySelectorAll('[data-c]').forEach(i=>i.checked=!!(S.c||{})[i.dataset.c]);
+ document.querySelectorAll('[data-m]').forEach(i=>i.checked=!!(S.m||{})[i.dataset.m]);
+ document.querySelectorAll('[data-h]').forEach(i=>i.checked=!!(S.h||{})[i.dataset.h]);
+}
+let FILTER='all',SHOWALL=false;
+
+/* ================= LÓGICA CLÍNICA ================= */
+function derive(S){
+ const c=k=>!!S.c[k],m=k=>!!S.m[k],h=k=>!!S.h[k];
+ const sel=ALLMEDS.filter(x=>S.m[x.id]);
+ const P={S,c,m,h,sel,age:S.age??0,fem:S.sex==='F'};
+ P.gest=P.fem&&S.gest;P.amam=P.fem&&S.amam;
+ P.isMed=sel.some(x=>x.cls!=='none');
+ P.high=sel.some(x=>x.cls==='high');
+ P.lowOnly=P.isMed&&!P.high;
+ P.bio=sel.some(x=>x.bio);P.antiB=sel.some(x=>x.antiB);P.jak=sel.some(x=>x.jak);P.comp=sel.some(x=>x.comp);
+ P.cd4=c('hiv')?S.cd4:'';
+ P.tcth=c('tcth')?S.tcth:'';
+ P.immuno=P.isMed||c('hiv')||c('iei')||c('onco')||c('hemato')||c('tos')||c('tcth');
+ P.risk=['dm','cardio','pneumo','drc','hd','hep','cirr','aspl','hiv','iei','onco','hemato','tos','toscand','tcth','fistula','neuro','ai','compl'].some(c)||P.isMed;
+ // vacinas vivas
+ const R=[],A=[];
+ if(P.high)R.push('uso de '+sel.filter(x=>x.cls==='high').map(x=>x.n.split(' (')[0]).join(', '));
+ if(c('tos'))R.push('transplante de órgão sólido');
+ if(c('tcth')&&P.tcth!=='ge24')R.push('TCTH há menos de 24 meses ou com DECH/imunossupressão');
+ if(c('hiv')&&P.cd4==='0')R.push('HIV com CD4 < 200');
+ if(c('iei')&&P.S.iei!=='hum')R.push('erro inato da imunidade celular/combinado (ou tipo não informado)');
+ if(c('hemato'))R.push('neoplasia hematológica');
+ if(P.lowOnly)A.push('metotrexato ≤ 20 mg/sem ou leflunomida (baixo grau)');
+ if(c('hiv')&&P.cd4==='200')A.push('HIV com CD4 entre 200 e 349');
+ if(c('hiv')&&!P.cd4)A.push('HIV sem CD4 informado');
+ if(c('onco')&&!m('qt'))A.push('câncer em atividade');
+ if(c('cirr'))A.push('hepatopatia grave');
+ if(c('tcth')&&P.tcth==='ge24')A.push('TCTH ≥ 24 meses: liberar após confirmar reconstituição imune');
+ P.live=R.length?'contra':A.length?'avaliar':'ok';P.liveR=R;P.liveA=A;
+ P.planIS=c('ai')&&!P.isMed||c('toscand')||c('splen');
+ return P;
+}
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+function liveGate(P,o,v){ // aplica regras de vacina viva sobre o resultado o
+ if(P.gest&&v!=='fa'){o.st='contra';o.why='Vacina viva: contraindicada na gestação. Aplicar após o parto.';return o}
+ if(P.live==='contra'){o.st='contra';o.why='Vacina viva contraindicada agora: '+P.liveR.join('; ')+'.';o.time.unshift('Ver na tabela de medicamentos quanto tempo aguardar após suspender.');}
+ else if(P.live==='avaliar'&&o.st!=='done'&&o.st!=='na'){o.st='avaliar';o.why=(o.why?o.why+' ':'')+'Avaliar caso a caso: '+P.liveA.join('; ')+'.';}
+ if(P.planIS&&P.live!=='contra')o.time.push('Se vai iniciar imunossupressão: aplicar idealmente 4 semanas antes (mínimo 14 dias).');
+ return o;
+}
+
+const V=[
+{id:'flu',n:'Influenza (gripe)',ty:'inativada',p:[75,150],ph:[270,350],ev(P){
+ const o={st:'rec',why:P.age>=60?'Rotina a partir de 60 anos.':'Indicada para todos; prioridade em comorbidades e imunossupressão.',sch:[],time:[],doses:1,boost:'dose anual'};
+ const sev=P.high||P.c('tos')||P.c('tcth')||P.c('hemato')||(P.c('hiv')&&P.cd4==='0')||P.m('qt');
+ if(P.age>=60){o.sch.push('1 dose anual, de preferência a de alta concentração (HD3V, Efluelda®).');o.hd=1}
+ else if(sev){o.sch.push('1 dose anual. Em imunossuprimido grave < 60 anos, a SBIm aceita a HD3V (off-label) — nesse caso, sem dose adicional.');o.hd=1;o.sp=1}
+ else o.sch.push('1 dose anual (3V ou 4V).');
+ if(P.risk&&!o.hd)o.sch.push('Com fatores de risco e situação epidemiológica que justifique: considerar 2ª dose ≥ 3 meses após a anual.');
+ if(P.gest)o.sch.push('Gestante: recomendada em qualquer idade gestacional.');
+ if(P.c('tcth'))o.sch.push('Pós-TCTH: a partir de 6 meses (mínimo 3 meses), conforme sazonalidade.');
+ if(P.m('mtxL')||P.m('mtxH'))o.time.push('Metotrexato: suspender por 2 semanas após a vacina, se a doença permitir.');
+ if(P.antiB)o.time.push('Anti-CD20: não adiar a influenza por causa da infusão.');
+ if(P.m('predH'))o.time.push('Corticoide em dose alta: aplicar mesmo assim.');
+ o.sus={ok:P.age>=60||P.risk||P.gest||P.c('saude')||P.c('obes')||P.c('frail')?1:0,t:'UBS: vacina 3V para grupos prioritários e campanha anual.'};
+ const cr=P.immuno||P.risk||P.c('conv')||P.c('saude')||P.c('aas');
+ o.crie={ok:cr?1:0,t:cr?'RIE: 3V (imunossuprimidos, comorbidades, conviventes).':'Sem indicação de RIE.'};
+ return o}},
+{id:'cov',n:'Covid-19',ty:'inativada / RNA',p:null,ev(P){
+ const o={st:'rec',why:'Grupos e intervalos definidos pelo PNI (idosos, imunocomprometidos, gestantes e outros).',sch:['Seguir o esquema vigente do PNI para o grupo (gov.br/saude › covid-19).'],time:[],doses:0};
+ if(P.c('tcth'))o.sch.push('Pós-TCTH: reiniciar a partir de 6 meses.');
+ o.sus={ok:1,t:'UBS e RIE, conforme grupos do PNI.'};o.crie={ok:P.immuno?1:0,t:P.immuno?'RIE: imunocomprometidos.':'—'};
+ o.privTxt='Oferta privada variável';return o}},
+{id:'vpc20',n:'Pneumocócica conjugada 20-valente (VPC20)',ty:'inativada',p:[420,560],ev(P){
+ const o={st:'na',why:'',sch:[],time:[],doses:1};
+ if(P.h('vpc20')&&!P.c('tcth')){o.st='done';o.why='Já recebeu VPC20: sem dose adicional nem VPP23.';}
+ else if(P.c('tcth')){o.st='rec';o.why='TCTH: revacinação completa.';o.sp=1;o.doses=4;o.sch.push('SBIm: 4 doses — 3 doses com intervalo de 2 meses (início 6 meses pós-TCTH) + reforço 6 meses após a 3ª (≥ 12 meses pós-TCTH). Na RIE: 3 doses com intervalo de 2 meses.');}
+ else if(P.age>=50||P.risk){o.st='rec';o.why=P.risk?'Comorbidade de risco para doença pneumocócica invasiva.':'Rotina a partir de 50 anos (SBIm 2026-27).';
+  if(P.h('vpc13')&&P.h('vpp23'))o.sch.push('Esquema sequencial já completo: 1 dose de VPC20 a critério médico, ≥ 1 ano após a VPP23 e ≥ 2 meses após a VPC13/15.');
+  else if(P.h('vpc13'))o.sch.push('Completar com 1 dose de VPC20 ≥ 2 meses após a VPC13/15.');
+  else if(P.h('vpp23'))o.sch.push('1 dose de VPC20 ≥ 1 ano após a última VPP23.');
+  else o.sch.push('Dose única. Com VPC20 não se faz VPP23 depois.');}
+ else o.why='Sem indicação de rotina antes dos 50 anos sem comorbidade de risco.';
+ if(P.c('splen'))o.time.push('Esplenectomia eletiva: aplicar ≥ 2 semanas antes da cirurgia.');
+ if(P.c('onco')||P.m('qt'))o.time.push('Quimioterapia: preferir ≥ 15 dias antes do início.');
+ o.sus={ok:P.age>=85?1:0,t:P.age>=85?'UBS: ≥ 85 anos (NT 310/2026).':'UBS: só crianças < 5 anos e idosos ≥ 85 anos.'};
+ o.crie={ok:P.risk?1:0,t:P.risk?'RIE: comorbidades de risco (NT 52 e 64/2026).':'Sem indicação de RIE.'};
+ return o}},
+{id:'hz',n:'Herpes-zóster recombinante (VZR, Shingrix®)',ty:'inativada',p:[780,1060],ev(P){
+ const o={st:'na',why:'',sch:['2 doses com intervalo de 2 meses (0–2).'],time:[],doses:2};
+ if(P.h('hz')){o.st='done';o.why='Esquema completo.';return Object.assign(o,{sus:{ok:0,t:'Não disponível no SUS.'},crie:{ok:0,t:'Não disponível no CRIE.'}})}
+ if(P.age>=18&&P.immuno){o.st='rec';o.sp=P.age<50;o.why='Imunossupressão: recomendada a partir de 18 anos.';o.sch=['2 doses (0–2 meses); em imunossuprimidos pode-se usar intervalo mínimo de 1 mês.']}
+ else if(P.age>=50){o.st='rec';o.why='Rotina a partir de 50 anos.'}
+ else if(P.age>=18&&['dm','drc','hd','cardio','pneumo'].some(P.c)){o.st='cons';o.why='SBIm: considerar a partir de 18 anos pelo maior risco de zóster nessa comorbidade.'}
+ else o.why='Rotina só a partir de 50 anos.';
+ if(P.c('ai')&&!P.isMed&&P.age>=18&&o.st!=='rec'){o.st='rec';o.why='Doença autoimune que vai ou pode exigir imunossupressão: vacinar antes de iniciar.'}
+ if(P.h('hzhad'))o.sch.push('Já teve zóster: vacinar mesmo assim, 6 meses após o episódio ou após a resolução.');
+ o.sch.push('Recomendada também para quem recebeu a vacina atenuada (intervalo ≥ 2 meses).');
+ if(P.c('tcth'))o.sch.push('TCTH autólogo: 2 a 6 meses pós-transplante; alogênico: 6 a 12 meses, sem DECH.');
+ if(P.c('tos')||P.c('toscand'))o.sch.push('Transplante de órgão sólido: idealmente antes; se não der, 6 a 12 meses após, com imunossupressão de manutenção.');
+ if(P.isMed||P.c('ai'))o.time.push('Ideal: antes de iniciar o imunossupressor; senão, no momento de menor imunossupressão.');
+ if(P.antiB)o.time.push('Anti-CD20: aplicar ≥ 4 semanas antes da próxima dose (SBIm).');
+ if(P.jak)o.time.push('Inibidor de JAK: risco de zóster aumentado — priorizar.');
+ o.sus={ok:0,t:'Não disponível no SUS (Conitec 2026: não incorporada).'};o.crie={ok:0,t:'Não disponível no CRIE.'};
+ return o}},
+{id:'vsr',n:'Vírus sincicial respiratório (VSR)',ty:'inativada',p:[1100,1800],ev(P){
+ const o={st:'na',why:'',sch:['Dose única (Arexvy® ou Abrysvo®), em qualquer época do ano. Sem reforço comprovado até o momento.'],time:[],doses:1};
+ if(P.h('vsr')&&!P.gest){o.st='done';o.why='Dose única já aplicada.'}
+ else{
+ const A=P.c('cardio')||P.c('pneumo')||P.immuno, Bk=['dm','hep','cirr','drc','hd','aspl'].some(P.c), C=P.c('obes')||P.c('frail')||P.c('neuro');
+ if(P.gest){o.st='rec';o.why='Gestante: protege o bebê.';o.sch=['Abrysvo® a partir de 28 semanas (24–27 semanas a critério médico), a cada gestação.']}
+ else if(P.age>=70){o.st='rec';o.why='Rotina a partir de 70 anos.'}
+ else if(P.age>=60&&(A||Bk||C)){o.st='rec';o.why='60 anos ou mais com fator de risco.'}
+ else if(P.age>=50&&Bk){o.st='rec';o.why='A partir de 50 anos nessa comorbidade (SBIm).'}
+ else if(P.age>=18&&A){o.st='rec';o.why='Cardiopatia/pneumopatia relevante ou imunodeficiência moderada a grave (SBIm).'}
+ else if(P.age>=18&&(Bk||C)){o.st='cons';o.why='18 a 59 anos com essa condição: a critério médico.'}
+ else o.why='Sem indicação de rotina para o perfil.';}
+ o.sus={ok:P.gest?1:0,t:P.gest?'UBS: Abrysvo® para gestantes.':'SUS: só para gestantes.'};o.crie={ok:0,t:'Não disponível no CRIE.'};
+ return o}},
+{id:'hepb',n:'Hepatite B',ty:'inativada',p:[90,150],est:1,ev(P){
+ const o={st:'rec',why:'Todo adulto sem esquema completo.',sch:[],time:[],doses:3};
+ const dbl=P.c('drc')||P.c('hd')||P.c('hiv')||P.isMed||P.c('onco')||P.c('hemato')||P.c('iei')||P.c('tos')||P.c('cirr')||P.m('qt');
+ if(P.h('hepb')&&!P.c('hd')&&!P.c('tcth')){o.st='done';o.why='Esquema completo com anti-HBs ≥ 10.';}
+ else if(P.c('tcth')){o.sch.push('Pós-TCTH: 3 doses (0–1–6 meses), início a partir de 6 meses. Anti-HBs 30 a 60 dias após; se < 10, repetir o esquema uma vez.')}
+ else if(dbl){o.sp=1;o.doses=4;o.dbl=1;o.why='Imunossupressão, HIV, doença renal ou hepatopatia grave: resposta menor.';
+  o.sch.push('4 doses com o DOBRO da dose (adulto: 40 µg = 2 mL da apresentação 20 µg/mL), esquema 0–1–2–6 meses.','Anti-HBs 1 a 2 meses após a última dose. Se < 10 mUI/mL, repetir o esquema de 4 doses dobradas uma única vez.')}
+ else{o.sch.push('3 doses (0–1–6 meses).');if(P.c('dm')||P.c('saude'))o.sch.push('Pedir anti-HBs 1 a 2 meses após a 3ª dose.')}
+ if(P.c('hd'))o.sch.push('Hemodiálise: anti-HBs anual; se < 10 mUI/mL, fazer reforço.');
+ if(P.c('hep')&&!P.c('cirr')&&!dbl)o.sch.push('Hepatopatia em fase precoce: 3 doses; em fase avançada, 4 doses dobradas (CRIE).');
+ if(P.isMed||P.c('ai'))o.time.push('Rastrear HBsAg, anti-HBc e anti-HBs antes de imunossuprimir; vacinar suscetíveis antes do rituximabe (CRIE).');
+ const crieOk=dbl||P.c('tcth')||P.c('dm')||P.c('aspl')||P.c('hep');
+ o.sus={ok:1,t:'UBS: 3 doses para todos.'};o.crie={ok:crieOk?1:0,t:crieOk?(o.dbl?'CRIE: esquema de dose dobrada (Quadro 9).':'CRIE: grupos especiais (Quadro 9).'):'Sem esquema especial — UBS.'};
+ return o}},
+{id:'hepa',n:'Hepatite A',ty:'inativada',p:[166,250],ev(P){
+ const o={st:'rec',why:'Adultos suscetíveis (sem vacina e IgG anti-HAV negativo).',sch:['2 doses (0–6 meses). Se também precisar de hepatite B, a combinada A+B (3 doses, 0–1–6) é opção (R$ 290–390/dose).'],time:[],doses:2};
+ const el=P.c('hep')||P.c('cirr')||P.c('hiv')||P.isMed||P.c('onco')||P.c('hemato')||P.c('iei')||P.c('tos')||P.c('toscand')||P.c('tcth')||P.c('aspl');
+ if(P.h('hepa')){o.st='done';o.why='Imune ou vacinado.'}
+ else if(P.age>=60&&!el){o.st='cons';o.why='Após 60 anos a suscetibilidade é incomum: pedir IgG anti-HAV antes.'}
+ else if(el)o.why='Grupo de risco (CRIE), se suscetível.';
+ o.sus={ok:0,t:'UBS: só crianças < 5 anos.'};o.crie={ok:el?1:0,t:el?'CRIE: 2 doses.':'Sem indicação de CRIE.'};
+ return o}},
+{id:'dtpa',n:'Difteria, tétano e coqueluche (dTpa / dT)',ty:'inativada',p:[200,250],ev(P){
+ const o={st:'rec',why:'Todos os adultos.',sch:['Esquema básico completo: reforço com dTpa a cada 10 anos.','Incompleto: 1 dTpa e completar com dT até 3 doses. Desconhecido: dTpa + 2 dT (0–2–4 a 8 meses).'],time:[],doses:1,boost:'reforço a cada 10 anos'};
+ if(P.c('conv'))o.sch.push('Contato com lactente: antecipar o reforço para 5 anos após a última dose com pertussis.');
+ if(P.gest)o.sch.unshift('Gestante: 1 dTpa a cada gestação, a partir de 20 semanas.');
+ if(P.c('tcth')){o.sp=1;o.doses=3;o.sch.unshift('Pós-TCTH: 3 doses (7–9–11 meses), preferir dTpa-VIP (R$ ~275).')}
+ const dtpaSUS=P.gest||P.c('saude');
+ o.sus={ok:1,t:dtpaSUS?'UBS: dTpa (gestante/puérpera/profissional de saúde).':'UBS: dT; dTpa só gestantes, puérperas e profissionais de saúde.'};
+ o.crie={ok:P.c('tcth')?1:0,t:P.c('tcth')?'RIE: dTpa e VIP para TCTH.':'—'};
+ return o}},
+{id:'hpv',n:'HPV',ty:'inativada',p:[800,1155],ev(P){
+ const o={st:'rec',why:'',sch:['HPV9: 3 doses (0 – 1 a 2 – 6 meses). Quem fez HPV4/HPV2: a SBIm recomenda revacinar com HPV9.'],time:[],doses:3};
+ if(P.h('hpv')){o.st='done';o.why='Esquema completo.'}
+ else if(P.gest){o.st='adiar';o.why='Contraindicada na gestação: adiar para o pós-parto.'}
+ else if(P.immuno){o.sp=1;o.why='Imunossupressão: 3 doses obrigatórias em qualquer idade'+(P.age>45?' (acima de 45 anos é off-label, mas recomendada pela SBIm).':'.');o.sch=['3 doses (0–2–6 meses), obrigatório em imunossuprimidos. Preferir HPV9.']}
+ else if(P.age<=45)o.why='Adultos não vacinados podem se vacinar mesmo se já expostos.';
+ else{o.st='cons';o.why='Acima de 45 anos: decisão compartilhada (off-label).'}
+ const s=P.immuno&&P.age>=9&&P.age<=45;
+ o.sus={ok:s?1:0,t:s?'UBS e RIE: HPV4, 3 doses (imunossuprimidos 9–45 anos).':'SUS (HPV4): 9–19 anos; 15–45 anos em PrEP, vítimas de violência sexual e imunossuprimidos; mulheres tratadas de lesão de alto grau do colo.'};
+ o.crie={ok:s?1:0,t:s?'CRIE: HPV4.':'Sem indicação de CRIE.'};
+ return o}},
+{id:'acwy',n:'Meningocócica conjugada ACWY',ty:'inativada',p:[320,425],ev(P){
+ const hi=P.c('aspl')||P.c('compl')||P.comp||P.c('hiv')||P.c('iei')||P.c('tos')||P.c('tcth');
+ const is=P.isMed||P.c('onco')||P.c('hemato');
+ const o={st:'cons',why:'Conforme situação epidemiológica ou viagem.',sch:['1 dose; reforços conforme epidemiologia.'],time:[],doses:1};
+ if(P.comp){o.st='rec';o.sp=1;o.doses=2;o.why='Inibidor de complemento: risco muito alto de doença meningocócica.';o.sch=['2 doses (intervalo ≥ 8 semanas), concluídas ≥ 2 semanas antes de iniciar o inibidor. Reforço a cada 3 anos (SBIm) / 5 anos (RIE) enquanto durar o tratamento.'];o.boost='reforço a cada 3–5 anos';o.time.push('Se o inibidor não puder esperar: antibioticoprofilaxia até 2 semanas após a vacina (CRIE).')}
+ else if(hi){o.st='rec';o.sp=1;o.doses=2;o.why='Grupo de alto risco (CRIE/SBIm).';o.sch=['2 doses com intervalo de 2 meses; reforço a cada 5 anos.'];o.boost='reforço a cada 5 anos'}
+ else if(is){o.st='rec';o.sp=1;o.doses=2;o.why='Imunossupressão por doença ou medicamento.';o.sch=['Nunca vacinado: 2 doses com intervalo de 2 meses; reforço a cada 5 anos enquanto durar a imunossupressão.'];o.boost='reforço a cada 5 anos'}
+ else if(P.c('hep')||P.c('cirr')){o.st='rec';o.why='Hepatopatia crônica (SBIm).';o.sch=['Adulto nunca vacinado: 1 dose.']}
+ else if(P.h('acwy')){o.st='done';o.why='Já vacinado.'}
+ if(P.c('splen'))o.time.push('Esplenectomia eletiva: ≥ 2 semanas antes da cirurgia.');
+ const crieA=hi, crieC=is||P.c('hep')||P.c('cirr')||P.c('fistula')||P.c('neuro');
+ o.sus={ok:0,t:'UBS: só 11–14 anos e reforço infantil.'};
+ o.crie={ok:crieA||crieC?1:0,t:crieA?'CRIE: MenACWY, 2 doses + reforço a cada 5 anos.':crieC?'CRIE oferece MenC conjugada (não a ACWY) para este perfil.':'Sem indicação de CRIE.'};
+ return o}},
+{id:'menb',n:'Meningocócica B (Bexsero®)',ty:'inativada',p:[660,790],ev(P){
+ const hi=P.c('aspl')||P.c('compl')||P.comp, mid=P.isMed||P.c('onco')||P.c('hemato')||P.c('iei')||P.c('hiv')||P.c('tos')||P.c('tcth')||(P.c('cirr')&&P.age<=50);
+ const o={st:'cons',why:'Conforme situação epidemiológica.',sch:['2 doses com intervalo mínimo de 1 mês.'],time:[],doses:2};
+ if(hi){o.st='rec';o.sp=1;o.doses=3;o.why=P.comp?'Inibidor de complemento.':'Asplenia ou deficiência de complemento.';o.sch=['3 doses (0 – 1 a 2 – 6 meses); reforço 1 ano após e depois a cada 3 anos.'];o.boost='reforço a cada 3 anos';if(P.comp)o.time.push('Concluir idealmente ≥ 2 semanas antes de iniciar o inibidor de complemento.')}
+ else if(mid){o.st='rec';o.why='Imunossupressão (SBIm).';o.sch=['Adultos: 2 doses com intervalo mínimo de 1 mês.']}
+ if(P.age>50)o.sch.push('Bexsero® é licenciada até 50 anos: acima disso é off-label.');
+ o.sus={ok:0,t:'Não disponível no SUS.'};o.crie={ok:0,t:'Não disponível no CRIE.'};
+ return o}},
+{id:'hib',n:'Haemophilus influenzae b (Hib)',ty:'inativada',p:[100,180],est:1,ev(P){
+ const el=P.c('aspl')||P.c('hiv')||P.c('iei')||P.c('onco')||P.c('hemato')||P.isMed||P.c('tos')||P.c('tcth')||P.c('fistula');
+ const o={st:el?'rec':'na',why:el?'Grupo de risco não vacinado.':'Sem indicação para adulto sem fator de risco.',sch:['Não vacinados: 2 doses com intervalo de 2 meses.'],time:[],doses:2};
+ if(P.c('tcth')){o.sp=1;o.doses=3;o.sch=['Pós-TCTH: 3 doses (7–9–11 meses).']}
+ else if(P.h('hib')&&el){o.st='done';o.why='Já vacinado.'}
+ o.sus={ok:0,t:'UBS: só < 5 anos.'};o.crie={ok:el?1:0,t:el?'CRIE: 2 doses.':'Sem indicação de CRIE.'};
+ return o}},
+{id:'scr',n:'Tríplice viral (sarampo, caxumba, rubéola)',ty:'viva',p:[100,150],ev(P){
+ let o={st:'rec',why:'Sem 2 doses documentadas.',sch:['2 doses com intervalo ≥ 1 mês (SBIm). No SUS: 2 doses até 29 anos; 1 dose de 30 a 59 anos.'],time:[],doses:2};
+ if(P.h('scr')){o.st='done';o.why='2 doses documentadas.'}
+ else if(P.age>=60){o.st='cons';o.why='Após 60 anos: só em surto, viagem ou suscetibilidade comprovada.';o.doses=1}
+ if(P.c('tcth'))o.sch.push('Pós-TCTH: 2 doses a partir de 24 meses, sem DECH (12–24 meses só em risco epidemiológico).');
+ if(P.c('toscand'))o.sch.push('Candidato a transplante: até 4 semanas antes do transplante.');
+ if(P.m('ivig'))o.time.push('Usou IGIV: aguardar 8 a 11 meses conforme a dose.');
+ if(o.st!=='done')o=liveGate(P,o,'scr');
+ o.sus={ok:P.age<=59?1:0,t:P.age<=59?'UBS: até 59 anos.':'UBS: só até 59 anos.'};o.crie={ok:P.c('conv')||P.c('toscand')?1:0,t:'RIE: conviventes suscetíveis de imunossuprimidos e candidatos a TOS.'};
+ return o}},
+{id:'var',n:'Varicela (catapora)',ty:'viva',p:[250,295],ev(P){
+ const pri=P.c('toscand')||P.planIS||P.c('saude')||P.c('conv')||P.c('drc')||P.c('hd');
+ let o={st:pri&&P.age<50?'rec':'cons',why:'Só se suscetível: sem história de catapora nem 2 doses (na dúvida, pedir IgG).'+(pri?' Prioridade neste perfil.':''),sch:['2 doses com intervalo de 1 a 2 meses.'],time:[],doses:2};
+ if(P.h('var')){o.st='done';o.why='Imune.'}
+ if(P.c('toscand'))o.sch.push('Candidato a transplante: até 4 semanas antes do transplante.');
+ if(P.c('tcth'))o.sch.push('Pós-TCTH: a partir de 24 meses, sem DECH, se soronegativo.');
+ if(P.c('aas'))o.time.push('Uso crônico de AAS: suspender o AAS por 6 semanas após a vacina.');
+ if(P.m('ivig'))o.time.push('Usou IGIV: aguardar 8 a 11 meses conforme a dose.');
+ if(P.c('iei')&&P.S.iei==='hum'&&P.live!=='contra')o.why+=' Deficiência humoral isolada: liberada.';
+ if(o.st!=='done')o=liveGate(P,o,'var');
+ const cr=P.c('drc')||P.c('hd')||P.c('toscand')||P.c('conv')||P.c('aas')||(P.c('hiv')&&P.cd4&&P.cd4!=='0')||P.tcth==='ge24'||(P.c('iei')&&P.S.iei==='hum')||P.c('aspl');
+ o.sus={ok:0,t:'UBS: só < 7 anos.'};o.crie={ok:cr?1:0,t:cr?'CRIE: 2 doses (intervalo de 3 meses).':'Sem indicação de CRIE.'};
+ return o}},
+{id:'fa',n:'Febre amarela',ty:'viva',p:[120,245],ev(P){
+ let o={st:'rec',why:'Recomendada em todo o país.',sch:['PNI: dose única se aplicada após os 5 anos. SBIm: 2 doses, a 2ª 10 anos após.'],time:[],doses:1};
+ if(P.h('fa')){o.st='cons';o.why='Já tem 1 dose: SBIm recomenda 2ª dose 10 anos após.'}
+ if(P.age>=60){o.st='cons';o.why='60 anos ou mais: pesar risco da doença x evento adverso.'}
+ if(P.gest){o.st=P.c('farisk')?'avaliar':'contra';o.why=P.c('farisk')?'Gestante em área de alto risco: pode vacinar em qualquer idade gestacional (CRIE).':'Gestante: só se alto risco de exposição.';}
+ else if(P.amam){o.st='contra';o.why='Amamentando bebê < 6 meses: evitar; se inevitável, suspender o aleitamento por 10 dias.'}
+ else{
+  const onlyLow=P.lowOnly&&!['tos','hemato','iei'].some(P.c)&&!(P.c('hiv')&&P.cd4!=='350')&&!P.c('tcth');
+  if(onlyLow&&P.live!=='contra'){o.st=P.c('farisk')?'avaliar':'cons';o.why='MTX ≤ 20 mg/sem ou leflunomida em monoterapia: vacinar se área de risco (CRIE, Quadro 6).'}
+  else{o=liveGate(P,o,'fa');
+   if(o.st==='contra'&&P.bio)o.time.push('Área de alto risco: aplicar 3 meses após suspender o biológico ('+(P.antiB?'6 meses após anti-CD20':'')+').'.replace(' ()',''));
+   if(o.st==='contra'&&P.m('predH'))o.time.push('Prednisona ≤ 20 mg/dia (ou < 14 dias): pode vacinar (CRIE).');}
+  if(P.c('aspl'))o.time.push('Falciforme em hidroxiureia: só se neutrófilos > 1.500/mm³.');
+  if(P.c('hiv')&&P.cd4==='350'&&P.live!=='contra')o.why+=' HIV com CD4 ≥ 350: liberada.';
+ }
+ if(P.c('tcth'))o.sch.push('Pós-TCTH: a partir de 24 meses, sem DECH e após reconstituição imune.');
+ o.time.push('Evitar no mesmo dia de outra vacina viva em imunodeprimidos; se exigida para viagem (CIVP), ≥ 10 dias antes.');
+ o.sus={ok:1,t:'UBS.'};o.crie={ok:0,t:'—'};
+ return o}},
+{id:'den',n:'Dengue (Qdenga®)',ty:'viva',p:[396,600],ev(P){
+ let o={st:'cons',why:'4 a 60 anos, independentemente de dengue prévia.',sch:['2 doses com intervalo de 3 meses (0–3).'],time:[],doses:2};
+ if(P.age>60){o.st='na';o.why='Licenciada até 60 anos.'}
+ else{if(P.amam&&!P.gest){o.st='contra';o.why='Contraindicada durante a amamentação.'}else o=liveGate(P,o,'den');}
+ o.time.push('Intervalo de 30 dias com outra vacina viva.');
+ o.sus={ok:0,t:'UBS: 10 a 14 anos (verificar ampliações locais).'};o.crie={ok:0,t:'—'};
+ return o}}
+];
+
+/* ================= RENDER ================= */
+const stLbl={rec:'Recomendada',cons:'Considerar',contra:'Contraindicada agora',avaliar:'Avaliar caso a caso',done:'Já realizada',adiar:'Adiar',na:'Não indicada'};
+function evalAll(P){return V.map(v=>{const o=v.ev(P);o.v=v;
+ const unit=v.id==='flu'&&o.hd?v.ph:v.p;o.unit=unit;
+ const mult=o.dbl?2:1;
+ if(unit&&o.doses){o.cost=[unit[0]*o.doses*mult,unit[1]*o.doses*mult]}
+ o.free=!!(o.sus&&o.sus.ok)||!!(o.crie&&o.crie.ok);
+ return o})}
+function card(o){
+ const v=o.v;
+ const pTxt=o.unit?`<span class="pr">${brl(o.unit[0])}–${brl(o.unit[1])}</span>/dose${o.dbl?' (dose dobrada = 2 frascos)':''}${o.cost?` · total <span class="pr">${brl(o.cost[0])}–${brl(o.cost[1])}</span> (${o.doses} dose${o.doses>1?'s':''})`:''}${o.boost?` · ${o.boost}`:''}${v.est?' · estimativa':''}`:(o.privTxt||'—');
+ return `<article class="vc ${o.st==='contra'?'contra':''} ${o.st==='done'?'done':''}">
+ <div class="vh"><h3>${v.n}<span class="ty">Vacina ${v.ty}</span></h3><span class="st ${o.st}">${stLbl[o.st]}</span></div>
+ ${o.why?`<p class="why">${o.why}</p>`:''}
+ ${o.st!=='done'&&o.st!=='na'?`<div class="blk"><b>Esquema${o.sp?'<span class="esp">ESQUEMA ESPECIAL</span>':''}</b><ul>${o.sch.map(s=>`<li>${s}</li>`).join('')}</ul></div>
+ ${o.time.length?`<div class="blk"><b>Momento / janela</b><ul>${o.time.map(s=>`<li>${s}</li>`).join('')}</ul></div>`:''}`:''}
+ <div class="tags">
+  <span class="tg sus ${o.sus.ok?'':'off'}"><b>SUS · UBS</b>${o.sus.t}</span>
+  <span class="tg crie ${o.crie.ok?'':'off'}"><b>CRIE / RIE</b>${o.crie.t}</span>
+  <span class="tg priv"><b>Particular</b>${pTxt}</span>
+ </div></article>`}
+const fmtW=w=>{if(w<1)return Math.max(1,Math.round(w*7))+' dia'+(Math.round(w*7)>1?'s':'');const r=Math.round(w);if(r<=12)return r+' semana'+(r>1?'s':'');const m=Math.round(w/4.345);return m+(m>1?' meses':' mês')};
+function liveWait(x){ // semanas de espera após a última dose antes de vacina viva
+ if(x.id==='predH')return{w:4.3,t:'1 mês'};
+ if(x.id==='mtxL'||x.id==='mtxH')return{w:4.3,w2:13,t:'1 a 3 meses'};
+ if(x.id==='lef')return{w:null,t:'até o nível sérico de teriflunomida < 0,02 mg/L (washout: colestiramina 8 g 3×/dia por 11 dias; confirmar com 2 dosagens com ≥ 14 dias de intervalo)'};
+ if(['aza','mmf','csa','tac','cyc','mp6','qt'].includes(x.id))return{w:13,t:'3 meses'};
+ if(x.jak)return{w:2,t:'2 semanas',n:'O CRIE é mais conservador (3 meses após a imunossupressão).'};
+ if(x.antiB||x.beli)return{w:26,t:'6 meses'};
+ if(x.bio&&x.t){const w=Math.min(13,5*x.t/7);return{w,t:fmtW(w),n:`Regra: ${B3}; meia-vida ≈ ${x.t<1?'6 h':x.t+' dias'}. Febre amarela após biológico, pelo CRIE: 3 meses.`}}
+ if(x.bio)return{w:13,t:'3 meses'};
+ return null;
+}
+function tl(x){
+ let I=null,L=null,Ln='';
+ if(x.id==='mtxL'||x.id==='mtxH')I=[['Última dose do MTX','Sem espera: vacinar nos dias seguintes à dose semanal.'],['Vacinar','Influenza. As demais inativadas não pedem pausa.'],['Próxima dose','Pular 2 doses semanais: retomar o MTX 2 semanas após a vacina, se a atividade da doença permitir.']];
+ else if(x.antiB)I=[['Última infusão','Aguardar até perto da próxima infusão (ideal ≥ 6 meses após a última).'],['Vacinar','Todas as inativadas pendentes. Influenza não espera: aplicar na época certa.'],['Próxima infusão','Atrasar para 2 a 4 semanas após a vacina (ACR ≥ 2; SBIm/zóster ≥ 4) e então retomar o intervalo habitual.']];
+ else if(x.id==='predH')I=[['Dose atual','Se possível, aguardar a redução para < 20 mg/dia (influenza: não esperar).'],['Vacinar','Inativadas.'],['Corticoide','Seguir o desmame programado, sem pausa.']];
+ else if(x.comp)I=[['Antes da 1ª dose','MenACWY (2 doses, intervalo ≥ 8 semanas) + MenB.'],['Vacinar','Concluir o esquema.'],['1ª dose do inibidor','≥ 2 semanas após a última vacina; se não puder esperar, antibioticoprofilaxia até 2 semanas após a vacina.']];
+ else if(x.id==='qt')I=[['Antes dos ciclos','Ideal: ≥ 14 dias antes de iniciar a QT.'],['Vacinar','Inativadas.'],['Depois','Doses feitas durante a QT podem ter de ser repetidas.']];
+ const lw=x.cls==='none'?null:liveWait(x);
+ if(lw){
+  L=[['Última dose',`Aguardar ${lw.t} após a última dose.`],['Vacina viva','Tríplice viral, varicela, febre amarela ou dengue.'],['Retomar o medicamento','Reiniciar ≥ 4 semanas após a vacina (mínimo 2 semanas).']];
+  if(lw.w!=null){
+   const tot=lw.w+4, tot2=lw.w2?lw.w2+4:null;
+   if(x.iv&&x.bio){const d=tot-x.iv,d2=tot2?tot2-x.iv:null;
+    L[2][1]=d>0?`Atrasar a próxima dose (${x.ivl}) em ≈ ${fmtW(d)}${d2?' a '+fmtW(d2):''}, aplicando-a ≥ 4 semanas após a vacina; depois retomar o intervalo habitual.`:'A espera cabe no intervalo habitual: aplicar a próxima dose ≥ 4 semanas após a vacina.';
+    Ln=`Pausa total ≈ ${fmtW(tot)}${tot2?' a '+fmtW(tot2):''} sem o medicamento.`}
+   else Ln=`Pausa total ≈ ${fmtW(tot)}${tot2?' a '+fmtW(tot2):''} sem o medicamento.`;
+  }
+  if(lw.n)Ln+=(Ln?' ':'')+lw.n;
+ }
+ return{I,L,Ln};
+}
+const stepsH=a=>`<div class="steps">${a.map((s,i)=>`<div class="stp ${i===1?'vac':i===2?'del':''}"><small>${i+1}. ${s[0]}</small>${s[1]}</div>`).join('<span class="arr" aria-hidden="true">→</span>')}</div>`;
+function medCards(P){
+ return P.sel.map(x=>{
+  const {I,L,Ln}=tl(x);
+  const inTxt=x.cls==='none'?'Sem ajuste.':(x.inact||KEEP).replace('Manter o medicamento','Sem pausa: vacinar em qualquer dia, mantendo o medicamento');
+  const liveHead=x.cls==='high'?'Vacinas vivas — <em>contraindicadas durante o uso</em>':x.cls==='low'?'Vacinas vivas — avaliar caso a caso':'Vacinas vivas';
+  return `<div class="mc"><h3>${x.n}<span class="cls ${x.cls}">${clsLbl[x.cls]}</span>${x.ivl?`<span class="iv">dose habitual ${x.ivl}</span>`:''}</h3>
+  ${x.cls!=='none'?'<p class="hint">Se ainda não começou: inativadas ≥ 14 dias antes e vivas ≥ 4 semanas antes (mínimo 14 dias) da 1ª dose.</p>':''}
+  <div class="tl"><b>Vacinas inativadas</b>${I?stepsH(I):`<div class="nochg">${inTxt}</div>`}</div>
+  <div class="tl"><b>${liveHead}</b>${L?stepsH(L)+(Ln?`<div class="pause">${Ln}</div>`:''):`<div class="nochg">${x.live||'Sem intervalo.'}</div>`}</div></div>`}).join('');
+}
+function render(){
+ const S=read();
+ $('femBox').hidden=S.sex!=='F';
+ $('sub_hiv').hidden=!S.c.hiv;$('sub_iei').hidden=!S.c.iei;$('sub_tcth').hidden=!S.c.tcth;$('sub_ai').hidden=!S.c.ai;
+ document.querySelectorAll('#medBox .grp').forEach(d=>{const n=d.querySelectorAll('input:checked').length;d.querySelector('.n').textContent=n?n+' marcado'+(n>1?'s':''):''});
+ document.querySelectorAll('#comorbBox .grp').forEach(d=>{const n=d.querySelectorAll('input[data-c]:checked').length;d.querySelector('.n').textContent=n?n+' marcada'+(n>1?'s':''):''});
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ if(!S.sex||S.age==null){$('empty').hidden=false;$('out').hidden=true;$('docs').hidden=true;return}
+ $('empty').hidden=true;$('out').hidden=false;
+ const P=derive(S),R=evalAll(P);
+ const act=R.filter(o=>o.st==='rec');
+ const tot=act.reduce((a,o)=>o.cost?[a[0]+o.cost[0],a[1]+o.cost[1]]:a,[0,0]);
+ const paid=act.filter(o=>!o.free).reduce((a,o)=>o.cost?[a[0]+o.cost[0],a[1]+o.cost[1]]:a,[0,0]);
+ const lvl=P.live==='contra'?['bad','Imunossupressão relevante']:P.live==='avaliar'?['mid','Baixo grau / avaliar']:P.immuno?['mid','Imunocomprometido']:['ok','Sem imunossupressão'];
+ const liveK=P.live==='contra'?['bad','Contraindicadas']:P.live==='avaliar'?['mid','Caso a caso']:P.gest?['bad','Contraindicadas (gestação)']:['ok','Liberadas'];
+ let h='';
+ if(P.age<18)h+=`<div class="alert">Ferramenta voltada a adultos (≥ 18 anos). Para crianças e adolescentes, usar os calendários SBIm específicos.</div>`;
+ h+=`<div class="sum">
+  <div class="kpi"><small>Perfil</small><strong>${P.fem?'Mulher':'Homem'}, ${P.age} anos${P.age>=60?' · idoso':''}</strong></div>
+  <div class="kpi ${lvl[0]}"><small>Grau para vacinação</small><strong>${lvl[1]}</strong></div>
+  <div class="kpi ${liveK[0]}"><small>Vacinas vivas</small><strong>${liveK[1]}</strong></div>
+  <div class="kpi"><small>Recomendadas agora</small><strong>${act.length} vacinas</strong></div>
+  <div class="kpi"><small>Tudo no particular</small><strong class="pr">${brl(tot[0])}–${brl(tot[1])}</strong></div>
+  <div class="kpi"><small>Só o que não é gratuito p/ o perfil</small><strong class="pr">${brl(paid[0])}–${brl(paid[1])}</strong></div>
+ </div>`;
+ if(P.live==='contra')h+=`<div class="alert red"><b>Vacinas vivas contraindicadas agora</b> (tríplice viral, varicela, febre amarela, dengue): ${P.liveR.join('; ')}.</div>`;
+ else if(P.live==='avaliar')h+=`<div class="alert"><b>Vacinas vivas: avaliar caso a caso</b> — ${P.liveA.join('; ')}.</div>`;
+ if(P.planIS)h+=`<div class="alert blue"><b>Janela de ouro:</b> se a imunossupressão ainda não começou, atualizar tudo antes — inativadas ≥ 14 dias antes e vivas ≥ 4 semanas antes do início (mínimo 14 dias).</div>`;
+ if(P.c('tos'))h+=`<div class="alert blue">Transplantado de órgão sólido: iniciar inativadas ≥ 2 meses após o transplante. Vivas só antes (até 4 semanas antes) — depois, contraindicadas.</div>`;
+ if(P.c('tcth'))h+=`<div class="alert blue">TCTH: as vacinas anteriores ao transplante são desconsideradas — revacinar. Inativadas a partir de 6 meses (influenza a partir de 3); vivas só após 24 meses, sem DECH e com imunidade reconstituída. Reavaliar se uso de anti-CD20 nos últimos 6 meses ou imunoglobulina recente.</div>`;
+ if(P.c('hiv'))h+=`<div class="alert">HIV (≥ 13 anos): CD4 ≥ 350 = alteração pequena/ausente; 200–350 = moderada; &lt; 200 = grave (vivas contraindicadas).</div>`;
+ if(P.sel.length){
+  h+=`<h2 class="sec">Janela segura por medicamento</h2><p class="lead">Sequência: aguardar após a última dose → vacinar → atrasar ou retomar a próxima dose. Intervalos de dose são os habituais de manutenção; ajuste se o paciente usa outro.</p>${medCards(P)}`;
+ }
+ const counts={all:R.filter(o=>!['na','done'].includes(o.st)).length,sus:R.filter(o=>o.sus.ok&&!['na','done'].includes(o.st)).length,crie:R.filter(o=>o.crie.ok&&!['na','done'].includes(o.st)).length,priv:R.filter(o=>!o.free&&!['na','done'].includes(o.st)).length,viva:R.filter(o=>o.v.ty==='viva').length};
+ const F=[['all','Indicadas'],['sus','Grátis na UBS'],['crie','Grátis no CRIE'],['priv','Só particular'],['viva','Vivas']];
+ h+=`<h2 class="sec">Plano vacinal</h2><div class="filters" role="group" aria-label="Filtrar vacinas">${F.map(([k,l])=>`<button type="button" class="fchip" data-f="${k}" aria-pressed="${FILTER===k}">${l} (${counts[k]})</button>`).join('')}<button type="button" class="fchip" data-f="showall" aria-pressed="${SHOWALL}">Mostrar não indicadas e já feitas</button></div>`;
+ const order={rec:0,adiar:1,avaliar:2,cons:3,contra:4,done:5,na:6};
+ const vis=R.filter(o=>{
+  if(!SHOWALL&&['na','done'].includes(o.st))return false;
+  if(FILTER==='sus')return o.sus.ok;if(FILTER==='crie')return o.crie.ok;if(FILTER==='priv')return !o.free;if(FILTER==='viva')return o.v.ty==='viva';return true}).sort((a,b)=>order[a.st]-order[b.st]);
+ h+=vis.length?`<div class="vgrid">${vis.map(card).join('')}</div>`:`<p class="lead">Nenhuma vacina neste filtro.</p>`;
+ if(P.immuno||P.c('conv')){h+=`<h2 class="sec">Conviventes</h2><p class="lead">Vacinar a casa protege quem responde pouco à vacina. Conviventes devem estar em dia com o calendário, incluindo influenza anual, tríplice viral e varicela (se suscetíveis — o CRIE oferece para conviventes de imunossuprimidos) e covid. Podem receber vacinas vivas, inclusive febre amarela; se surgir exantema após a vacina de varicela, evitar contato próximo até secar.</p>`}
+ const crieList=R.filter(o=>o.crie.ok&&['rec','cons','avaliar'].includes(o.st));
+ if(crieList.length)h+=`<h2 class="sec">Encaminhamento ao CRIE</h2><p class="lead">Levar laudo com diagnóstico (CID-10), exames, medicações com doses e contato do médico assistente. O botão “Copiar resumo” gera o texto do encaminhamento com: ${crieList.map(o=>o.v.n.split(' (')[0]).join(', ')}.</p>`;
+ $('out').innerHTML=h;
+ window.__last={P,R};
+ $('docs').hidden=false;docs(P,R);
+}
+$('res').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;if(b.dataset.f==='showall')SHOWALL=!SHOWALL;else FILTER=b.dataset.f;render()});
+$('f').addEventListener('input',render);$('f').addEventListener('change',render);
+
+function summary(){
+ const L=window.__last;if(!L)return '';
+ const {P,R}=L;
+ const strip=s=>String(s).replace(/<[^>]+>/g,'');
+ const t=[];
+ t.push('PLANO VACINAL — '+(P.fem?'feminino':'masculino')+', '+P.age+' anos');
+ const cm=COMORB.flatMap(g=>g.items).filter(([id])=>P.c(id)).map(x=>x[1]);
+ if(P.gest)cm.push('gestante');if(P.amam)cm.push('amamentando');
+ t.push('Comorbidades/situações: '+(cm.join('; ')||'nenhuma'));
+ t.push('Medicações: '+(P.sel.map(x=>x.n).join('; ')||'nenhuma'));
+ t.push('Vacinas vivas: '+(P.live==='contra'?'CONTRAINDICADAS ('+P.liveR.join('; ')+')':P.live==='avaliar'?'avaliar caso a caso':'liberadas')+(P.gest?' — gestação: contraindicadas':''));
+ t.push('');
+ for(const o of R.filter(o=>!['na','done'].includes(o.st))){
+  t.push('• '+o.v.n+' — '+stLbl[o.st].toUpperCase());
+  if(!['contra','adiar'].includes(o.st))o.sch.forEach(s=>t.push('   '+strip(s)));
+  if(o.st==='contra'||o.st==='adiar')t.push('   '+strip(o.why));
+  o.time.forEach(s=>t.push('   ⏱ '+strip(s)));
+  const where=[o.sus.ok?'UBS':'',o.crie.ok?'CRIE':''].filter(Boolean).join(' / ');
+  t.push('   Onde: '+(where||'particular')+(o.unit?' — particular '+brl(o.unit[0])+'–'+brl(o.unit[1])+'/dose':''));
+ }
+ const crie=R.filter(o=>o.crie.ok&&['rec','cons','avaliar'].includes(o.st));
+ if(crie.length){t.push('','ENCAMINHAMENTO AO CRIE','Paciente: ____________________   Data de nascimento: ___/___/____','Diagnóstico(s) (CID-10): ____________________','Medicações (com doses): '+(P.sel.map(x=>x.n).join('; ')||'—'),'Solicito: '+crie.map(o=>o.v.n+(o.dbl?' (esquema de dose dobrada)':'')).join('; '),'Médico(a): ____________________  CRM: ________  Contato: ____________')}
+ t.push('','Fontes: SBIm pacientes especiais 2026-27; SBIm adulto 2026-27; Manual dos CRIE 6ª ed.; ACR 2022. Preços estimados dez/2026.');
+ return t.join('\n');
+}
+function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2200)}
+$('bCopy').addEventListener('click',async()=>{
+ const s=summary();if(!s){toast('Informe sexo e idade primeiro.');return}
+ try{await navigator.clipboard.writeText(s);toast('Resumo copiado.')}
+ catch(e){const a=$('copyArea');a.value=s;a.select();try{document.execCommand('copy');toast('Resumo copiado.')}catch(_){toast('Não foi possível copiar.')}}
+});
+$('bClear').addEventListener('click',()=>{write({c:{},m:{},h:{}});Object.assign(DOC,{pac:'',nasc:'',cns:'',peso:'',cid:{},dose:{},cSel:{},rSel:{}});['pac','nasc','cns','peso'].forEach(k=>$('d_'+k).value='');DSIG='';$('medSearch').value='';$('medSearch').dispatchEvent(new Event('input'));FILTER='all';SHOWALL=false;render()});
+
+/* ================= DOCUMENTOS ================= */
+const DKEY='vacina-doc-medico-v1';
+const DOC={pac:'',nasc:'',cns:'',peso:'',med:'',crm:'',cont:'',cidade:'',cid:{},dose:{},cSel:{},rSel:{}};
+try{const d=JSON.parse(localStorage.getItem(DKEY)||'null');if(d)['med','crm','cont','cidade'].forEach(k=>{DOC[k]=d[k]||''})}catch(e){}
+['med','crm','cont','cidade'].forEach(k=>{$(k==='cidade'?'d_cid':'d_'+k).value=DOC[k]});
+const CIDDEF={dm:'E14',cardio:'I50.9',pneumo:'J44.9',obes:'E66.9',drc:'N18.9',hd:'N18.0; Z99.2',hep:'K76.9',cirr:'K74.6',neuro:'',fistula:'G96.0',hiv:'B24',iei:'D84.9',compl:'D84.1',aspl:'D73.0',onco:'',hemato:'',toscand:'',tos:'Z94.',tcth:'Z94.8',isdrug:'D84.8'};
+const NODX=['frail','saude','conv','aas','farisk','splen'];
+const DXNAME=Object.fromEntries(COMORB.flatMap(g=>g.items).map(([id,l])=>[id,l]));
+function dxRows(P){
+ const r=[];
+ for(const [id] of COMORB.flatMap(g=>g.items)){if(!P.c(id)||NODX.includes(id))continue;
+  let nm=DXNAME[id],cd=CIDDEF[id]||'';
+  if(id==='ai'&&P.S.ai){const [c,l]=P.S.ai.split('|');nm=l;cd=c}
+  if(id==='iei'&&P.S.iei)cd=P.S.iei==='hum'?'D80.9':'D81.9';
+  if(id==='hiv'&&P.cd4)nm+=' — CD4 '+({'350':'≥ 350','200':'200–349','0':'< 200'}[P.cd4]);
+  r.push([id,nm,cd]);}
+ if(P.isMed)r.push(['isdrug','Imunossupressão por medicamento',CIDDEF.isdrug]);
+ if(P.gest)r.push(['gest','Gestação','Z33']);
+ return r;
+}
+const CRIESCH={
+ flu:(P,o)=>'Influenza 3V — 1 dose anual',
+ cov:(P,o)=>'Covid-19 — esquema vigente para imunocomprometidos',
+ vpc20:(P,o)=>P.c('tcth')?'Pneumocócica conjugada 20-valente (VPC20) — 3 doses com intervalo de 2 meses (pós-TCTH)':'Pneumocócica conjugada 20-valente (VPC20) — conforme NT 52/2026',
+ hepb:(P,o)=>o.dbl?'Hepatite B — esquema especial: 4 doses com o DOBRO da dose (0–1–2–6 meses), anti-HBs 30–60 dias após':'Hepatite B — 3 doses (0–1–6 meses), com anti-HBs após',
+ hepa:(P,o)=>'Hepatite A — 2 doses (0–6 meses)',
+ dtpa:(P,o)=>'dTpa e VIP — revacinação pós-TCTH',
+ hpv:(P,o)=>'HPV4 — 3 doses (0–2–6 meses)',
+ acwy:(P,o)=>(P.c('aspl')||P.c('compl')||P.comp||P.c('hiv')||P.c('iei')||P.c('tos')||P.c('tcth'))?'Meningocócica ACWY conjugada — 2 doses (intervalo ≥ 8 semanas), reforço a cada 5 anos':'Meningocócica C conjugada — 2 doses (intervalo ≥ 8 semanas), reforço a cada 5 anos',
+ hib:(P,o)=>P.c('tcth')?'Hib — 3 doses (pós-TCTH)':'Haemophilus influenzae b — 2 doses (intervalo de 2 meses)',
+ scr:(P,o)=>'Tríplice viral — '+(P.c('toscand')?'candidato a transplante, até 4 semanas antes':'convivente suscetível de imunossuprimido'),
+ var:(P,o)=>'Varicela — 2 doses (intervalo de 3 meses)'
+};
+const RX={
+ flu:(P,o)=>[o.hd?'Vacina influenza de alta concentração (Efluelda®)':'Vacina influenza (trivalente ou tetravalente)','IM','1 dose','Aplicar 1 dose IM no deltoide, anualmente.'],
+ cov:(P,o)=>['Vacina covid-19','IM','conforme PNI','Aplicar conforme o esquema vigente do PNI para o grupo.'],
+ vpc20:(P,o)=>['Vacina pneumocócica conjugada 20-valente (Prevenar 20®)','IM',o.doses+(o.doses>1?' doses':' dose'),P.c('tcth')?'Aplicar 1 dose IM a cada 2 meses (3 doses) e reforço 6 meses após a 3ª.':'Aplicar 1 dose IM, dose única.'],
+ hz:(P,o)=>['Vacina herpes-zóster recombinante (Shingrix®)','IM','2 doses',P.immuno?'Aplicar 1 dose IM; 2ª dose 1 a 2 meses após.':'Aplicar 1 dose IM; 2ª dose 2 meses após.'],
+ vsr:(P,o)=>['Vacina vírus sincicial respiratório (Arexvy® ou Abrysvo®)','IM','1 dose',P.gest?'Abrysvo®: 1 dose IM a partir de 28 semanas de gestação.':'Aplicar 1 dose IM, dose única.'],
+ hepb:(P,o)=>o.dbl?['Vacina hepatite B recombinante — DOSE DOBRADA (40 mcg)','IM','4 doses','Aplicar 40 mcg (2 mL da apresentação 20 mcg/mL) IM no deltoide nos meses 0, 1, 2 e 6.']:['Vacina hepatite B recombinante (20 mcg)','IM','3 doses','Aplicar 1 mL IM no deltoide nos meses 0, 1 e 6.'],
+ hepa:(P,o)=>['Vacina hepatite A (adulto)','IM','2 doses','Aplicar 1 dose IM nos meses 0 e 6.'],
+ dtpa:(P,o)=>P.c('tcth')?['Vacina dTpa-VIP','IM','3 doses','Aplicar 1 dose IM aos 7, 9 e 11 meses pós-TCTH.']:['Vacina tríplice bacteriana acelular do tipo adulto (dTpa)','IM','1 dose',P.gest?'Aplicar 1 dose IM a partir de 20 semanas de gestação.':'Aplicar 1 dose IM; reforço a cada 10 anos.'],
+ hpv:(P,o)=>['Vacina HPV nonavalente (Gardasil 9®)','IM','3 doses',P.immuno?'Aplicar 1 dose IM nos meses 0, 2 e 6.':'Aplicar 1 dose IM nos meses 0, 1 a 2 e 6.'],
+ acwy:(P,o)=>['Vacina meningocócica conjugada ACWY','IM',o.doses+(o.doses>1?' doses':' dose'),o.doses>1?'Aplicar 1 dose IM; 2ª dose 8 semanas após. Reforço a cada '+(P.comp?'3 a 5':'5')+' anos.':'Aplicar 1 dose IM.'],
+ menb:(P,o)=>['Vacina meningocócica B (Bexsero®)','IM',o.doses+' doses',o.doses===3?'Aplicar 1 dose IM nos meses 0, 1 a 2 e 6; reforço 1 ano após e depois a cada 3 anos.':'Aplicar 1 dose IM; 2ª dose 1 mês após.'],
+ hib:(P,o)=>['Vacina Haemophilus influenzae b conjugada','IM',o.doses+' doses',P.c('tcth')?'Aplicar 1 dose IM aos 7, 9 e 11 meses pós-TCTH.':'Aplicar 1 dose IM; 2ª dose 2 meses após.'],
+ scr:(P,o)=>['Vacina tríplice viral (sarampo, caxumba e rubéola)','SC',o.doses+(o.doses>1?' doses':' dose'),o.doses>1?'Aplicar 1 dose SC; 2ª dose ≥ 1 mês após.':'Aplicar 1 dose SC.'],
+ var:(P,o)=>['Vacina varicela','SC','2 doses','Aplicar 1 dose SC; 2ª dose 1 a 2 meses após.'],
+ fa:(P,o)=>['Vacina febre amarela','SC','1 dose','Aplicar 1 dose SC.'],
+ den:(P,o)=>['Vacina dengue (Qdenga®)','SC','2 doses','Aplicar 1 dose SC; 2ª dose 3 meses após.']
+};
+let DSIG='';
+const dosePh={predL:'ex.: 10 mg VO 1×/dia',predH:'ex.: 40 mg VO 1×/dia',mtxL:'ex.: 15 mg SC 1×/semana',mtxH:'ex.: 25 mg SC 1×/semana',lef:'ex.: 20 mg VO 1×/dia',hcq:'ex.: 400 mg VO 1×/dia',ssz:'ex.: 1 g VO 12/12 h',aza:'ex.: 100 mg VO 1×/dia',mmf:'ex.: 1 g VO 12/12 h',ada:'ex.: 40 mg SC a cada 14 dias',ifx:'ex.: 5 mg/kg EV a cada 8 semanas',rtx:'ex.: 1 g EV D0 e D15, a cada 6 meses'};
+const crieList=(P,R)=>R.filter(o=>o.crie.ok&&['rec','cons','avaliar'].includes(o.st)&&CRIESCH[o.v.id]);
+const rxList=(P,R)=>R.filter(o=>['rec','cons','avaliar'].includes(o.st)&&RX[o.v.id]);
+function docs(P,R){
+ const dx=dxRows(P),cl=crieList(P,R),rl=rxList(P,R);
+ const sig=JSON.stringify([dx.map(d=>d[0]+d[2]),P.sel.map(x=>x.id),cl.map(o=>o.v.id+o.st),rl.map(o=>o.v.id+o.st)]);
+ if(sig!==DSIG){DSIG=sig;
+  dx.forEach(([id,,cd])=>{if(DOC.cid[id]==null||DOC.cid['_'+id]!==cd){DOC.cid[id]=cd;DOC.cid['_'+id]=cd}});
+  $('cidRows').innerHTML=dx.length?`<table class="dt"><tbody>${dx.map(([id,nm])=>`<tr><td>${esc(nm)}</td><td style="width:42%"><input data-cid="${id}" value="${esc(DOC.cid[id]||'')}" placeholder="CID-10" aria-label="CID de ${esc(nm)}"></td></tr>`).join('')}</tbody></table>`:'<p class="hint">Nenhuma comorbidade marcada.</p>';
+  $('doseRows').innerHTML=P.sel.length?`<table class="dt"><tbody>${P.sel.map(x=>`<tr><td>${esc(x.n)}</td><td style="width:55%"><input data-dose="${x.id}" value="${esc(DOC.dose[x.id]||'')}" placeholder="${esc(dosePh[x.id]||'dose, via e intervalo; última dose em …')}" aria-label="Dose de ${esc(x.n)}"></td></tr>`).join('')}</tbody></table>`:'<p class="hint">Nenhuma medicação marcada.</p>';
+  cl.forEach(o=>{if(DOC.cSel[o.v.id]==null)DOC.cSel[o.v.id]=o.st==='rec'});
+  rl.forEach(o=>{if(DOC.rSel[o.v.id]==null)DOC.rSel[o.v.id]=o.st==='rec'&&o.v.id!=='cov'});
+  $('crieChecks').innerHTML=cl.length?cl.map(o=>`<label class="chk"><input type="checkbox" data-cs="${o.v.id}" ${DOC.cSel[o.v.id]?'checked':''}><span>${esc(CRIESCH[o.v.id](P,o).split(' — ')[0])}${o.st!=='rec'?` <small>${stLbl[o.st].toLowerCase()}</small>`:''}</span></label>`).join(''):'<p class="hint">Nenhuma vacina do CRIE para este perfil.</p>';
+  $('rxChecks').innerHTML=rl.map(o=>`<label class="chk"><input type="checkbox" data-rs="${o.v.id}" ${DOC.rSel[o.v.id]?'checked':''}><span>${esc(o.v.n.split(' (')[0])}${o.st!=='rec'?` <small>${stLbl[o.st].toLowerCase()}</small>`:''}</span></label>`).join('');
+ }
+ texts();
+}
+const hoje=()=>{const d=new Date();return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()};
+const B_=(v,f)=>v&&v.trim()?v.trim():f;
+const sn=x=>x.n.split(' (')[0].replace(/ [≤>≥<].*$/,'');
+function orientacoes(P,R,sel,short){
+ const L=[];
+ for(const x of P.sel){const {I}=tl(x);if(I&&!x.comp&&x.id!=='qt')L.push(sn(x)+': '+(short?I[2][1]:I.map(s=>s[1]).join(' → ')))}
+ const hb=sel.find(o=>o.v.id==='hepb');if(hb)L.push('Hepatite B: dosar anti-HBs 30 a 60 dias após a última dose; se < 10 mUI/mL, repetir o esquema uma vez.');
+ if(sel.some(o=>o.v.ty==='viva')&&P.isMed)L.push('Vacinas vivas: seguir a janela de suspensão do imunossupressor e reiniciá-lo ≥ 4 semanas após a vacina.');
+ if(sel.some(o=>o.v.id==='var')&&P.c('aas'))L.push('Suspender o AAS por 6 semanas após a vacina varicela.');
+ return L;
+}
+function texts(){
+ const L=window.__last;if(!L)return;const {P,R}=L;
+ const cid=B_(DOC.cidade,'__________'),data=hoje();
+ const sign=['','_____________________________________',B_(DOC.med,'Médico(a): ________________________')+(DOC.crm?' — '+DOC.crm:' — CRM: __________'),DOC.cont?'Contato: '+DOC.cont:'Contato: ____________________'];
+ // CRIE
+ const dx=dxRows(P),cl=crieList(P,R).filter(o=>DOC.cSel[o.v.id]);
+ const t=['RELATÓRIO MÉDICO — SOLICITAÇÃO DE IMUNOBIOLÓGICOS ESPECIAIS (CRIE)','',
+  'Paciente: '+B_(DOC.pac,'________________________________'),
+  'Data de nascimento: '+B_(DOC.nasc,'___/___/______')+'   Idade: '+P.age+' anos   Sexo: '+(P.fem?'feminino':'masculino'),
+  'Cartão SUS: '+B_(DOC.cns,'____________________')+'   Peso: '+(DOC.peso?DOC.peso+' kg':'_____ kg'),'',
+  'DIAGNÓSTICOS (CID-10):'];
+ dx.length?dx.forEach(([id,nm])=>t.push('- '+nm+' — CID '+B_(DOC.cid[id],'______'))):t.push('- ______________________ — CID ______');
+ t.push('','MEDICAÇÕES EM USO:');
+ P.sel.length?P.sel.forEach(x=>t.push('- '+sn(x)+': '+B_(DOC.dose[x.id],'________________'))):t.push('- nenhuma medicação imunossupressora');
+ t.push('','Situação imunológica: '+(P.live==='contra'?'imunossupressão relevante — vacinas de vírus vivo contraindicadas no momento ('+P.liveR.join('; ')+').':P.live==='avaliar'?'imunossupressão de baixo grau — vacinas vivas a avaliar caso a caso.':P.immuno?'imunocomprometido.':'sem imunossupressão.'));
+ t.push('','Solicito a aplicação dos seguintes imunobiológicos especiais, conforme o Manual dos CRIE (6ª ed.) e as notas técnicas vigentes:');
+ cl.length?cl.forEach((o,i)=>t.push((i+1)+'. '+CRIESCH[o.v.id](P,o))):t.push('1. ____________________________');
+ const ori=orientacoes(P,R,cl);
+ if(ori.length){t.push('','Observações:');ori.forEach(x=>t.push('- '+x))}
+ t.push('',cid+', '+data+'.',...sign);
+ $('crieTxt').value=t.join('\n');
+ // Receita
+ const sel=rxList(P,R).filter(o=>DOC.rSel[o.v.id]);
+ const r=['Paciente: '+B_(DOC.pac,'________________________________'),''];
+ let n=0;
+ for(const via of [['IM','USO INTRAMUSCULAR'],['SC','USO SUBCUTÂNEO']]){
+  const g=sel.map(o=>[o,RX[o.v.id](P,o)]).filter(([,x])=>x[1]===via[0]);
+  if(!g.length)continue;r.push(via[1]);
+  g.forEach(([o,x])=>{n++;const head=n+') '+x[0]+' ';r.push(head+'-'.repeat(Math.max(4,66-head.length-x[2].length))+' '+x[2]);r.push('   '+x[3])});
+  r.push('');
+ }
+ if(!n)r.push('(nenhuma vacina selecionada)','');
+ if($('rxOri').checked){const o2=orientacoes(P,R,sel,1);if(o2.length){r.push('Orientações:');o2.forEach(x=>r.push('- '+x));r.push('')}}
+ r.push(cid+', '+data+'.',...sign);
+ $('rxTxt').value=r.join('\n');
+}
+$('docs').addEventListener('input',e=>{const el=e.target,d=el.dataset;
+ if(d.d){DOC[d.d]=el.value;if(['med','crm','cont','cidade'].includes(d.d))try{localStorage.setItem(DKEY,JSON.stringify({med:DOC.med,crm:DOC.crm,cont:DOC.cont,cidade:DOC.cidade}))}catch(_){}}
+ else if(d.cid)DOC.cid[d.cid]=el.value;else if(d.dose)DOC.dose[d.dose]=el.value;
+ else if(d.cs)DOC.cSel[d.cs]=el.checked;else if(d.rs)DOC.rSel[d.rs]=el.checked;
+ if(el.tagName!=='TEXTAREA')texts();
+});
+$('docs').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-copy]');
+ if(b){const a=$(b.dataset.copy);try{await navigator.clipboard.writeText(a.value);toast('Copiado.')}catch(_){a.select();try{document.execCommand('copy');toast('Copiado.')}catch(__){toast('Selecione o texto e copie manualmente.')}}return}
+ if(e.target.id==='bPrint'){$('printArea').textContent=$('crieTxt').value;try{window.print()}catch(_){};setTimeout(()=>toast('Se a impressão não abrir aqui, copie o relatório ou abra o arquivo HTML direto no navegador.'),600)}
+});
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)write(s)}catch(e){}
+render();
+}
+</script>
+</body>
+</html>
